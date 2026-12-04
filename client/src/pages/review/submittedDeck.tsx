@@ -205,7 +205,7 @@ function DeckSummary({ card, src, shared, onDelete, onBroken = () => true, onSha
                 for (const cardCode of cardCodes) {
                     if (isPlaytestingCode(cardCode)) {
                         try {
-                            const card = await fetchCard(cardCode).unwrap();
+                            const card = await fetchCard({ code: cardCode, at: deck.updated }).unwrap();
                             cards.push(card);
                         } catch {
                             cards.push(cardCode);
@@ -220,7 +220,7 @@ function DeckSummary({ card, src, shared, onDelete, onBroken = () => true, onSha
             }
         };
         updateCards();
-    }, [deck?.slots, fetchCard]);
+    }, [deck?.slots, deck?.updated, fetchCard]);
 
     useEffect(() => {
         if (!isLoading && !deck) {

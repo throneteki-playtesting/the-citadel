@@ -1,4 +1,4 @@
-import { convertTDBCard, fetchTDBDeck } from "@/utils";
+import { convertPlaytestCard, convertTDBCard, fetchTDBDeck, withoutDraftProjectCards } from "@/utils";
 import { celebrate, Joi, Segments } from "@/celebrate";
 import { Code, ILabeledCard } from "common/models/cards";
 import { Card } from "common/models/schemas";
@@ -6,9 +6,12 @@ import { IDecklist } from "common/models/decks";
 import { IGetRequest, IGetResponse } from "@/types";
 import { getRequestSchema } from "@/schemas";
 import { parseAPIRequest } from "@/middleware/filters";
-import { Regex, THRONESDB_URL } from "common/utils";
+import { parsePlaytestCode, Regex, THRONESDB_URL } from "common/utils";
 import { UUID } from "common/models/shared";
-import { thronesDbCardPoolService } from "@/services";
+import { ISO8601String } from "common/types";
+import { ApiErrorResponse } from "@/errors";
+import { findLast, sortBy } from "lodash-es";
+import { dataService, thronesDbCardPoolService } from "@/services";
 import express from "express";
 import asyncHandler from "express-async-handler";
 import { StatusCodes } from "http-status-codes";
@@ -63,10 +66,29 @@ router.get(
     celebrate({
         [Segments.PARAMS]: {
             code: Joi.string().regex(Regex.Card.code).required()
+        },
+        [Segments.QUERY]: {
+            at: Joi.string().isoDate()
         }
     }),
-    asyncHandler<{ code: Code }, unknown, unknown, ILabeledCard>(async (req, res) => {
+    asyncHandler<{ code: Code }, unknown, unknown, { at?: ISO8601String }>(async (req, res) => {
         const { code } = req.params;
+        const { at } = req.query;
+
+        // ThronesDB holds only a playtesting card's current state, and drops it once released
+        const playtest = parsePlaytestCode(code);
+        if (playtest) {
+            const card = await getPlaytestingCard(playtest.project, playtest.number, at);
+            if (!card) {
+                throw new ApiErrorResponse(
+                    StatusCodes.NOT_FOUND,
+                    "Card Not Found",
+                    `No playtesting card exists with code "${code}"`
+                );
+            }
+            res.status(StatusCodes.OK).json(convertPlaytestCard(card, code));
+            return;
+        }
 
         const response = await fetch(`${THRONESDB_URL}/api/public/card/${code}`);
 
@@ -79,5 +101,18 @@ router.get(
         res.status(StatusCodes.OK).json(card);
     })
 );
+
+// The last non-draft version updated at or before `at`, else the earliest if all came after it, or the latest without `at`
+async function getPlaytestingCard(project: number, number: number, at?: ISO8601String) {
+    const versions = sortBy(
+        await withoutDraftProjectCards(await dataService.cards.read({ project, number, draft: false })),
+        (card) => card.updated.getTime()
+    );
+    if (!at) {
+        return versions.at(-1);
+    }
+    const time = new Date(at).getTime();
+    return findLast(versions, (card) => card.updated.getTime() <= time) ?? versions[0];
+}
 
 export default router;

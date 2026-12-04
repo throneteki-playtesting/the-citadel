@@ -636,7 +636,9 @@ function ReviewSummaryDeck({ className, style, url }: ReviewSummaryDeckProps) {
                 if (deck) {
                     setName(deck.name);
                     setFaction(deck.faction);
-                    const agendas = await Promise.all(deck.agendas.map((agenda) => fetchCard(agenda).unwrap()));
+                    const agendas = await Promise.all(
+                        deck.agendas.map((agenda) => fetchCard({ code: agenda, at: deck.updated }).unwrap())
+                    );
                     setAgendas(agendas.reverse());
                 }
             } catch {

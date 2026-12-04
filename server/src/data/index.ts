@@ -29,6 +29,11 @@ const REDIS_DATABASES: Record<Environment, number> = {
     production: 2
 };
 
+// Pinging keeps an idle connection from being silently dropped along the way, and fails loudly once it has been
+const REDIS_PING_INTERVAL_MS = 30_000;
+// A command which gets no answer fails rather than waiting forever - an error reaches its caller, a hang reaches nobody
+const REDIS_COMMAND_TIMEOUT_MS = 5_000;
+
 interface RepositoryConfig {
     key: string;
     ctor: RepositoryConstructor;
@@ -105,7 +110,12 @@ class DataService {
     private async connectRedis(): Promise<boolean> {
         const url = this.redisUrl();
         try {
-            const client = createClient({ url }) as RedisClientType;
+            const client = createClient({
+                url,
+                pingInterval: REDIS_PING_INTERVAL_MS,
+                commandOptions: { timeout: REDIS_COMMAND_TIMEOUT_MS }
+            }) as RedisClientType;
+            this.logRedisConnection(client);
             await client.connect();
             this.redis = new RedisDataSource(client);
             logger.info(`Redis connected at ${url}`);
@@ -114,6 +124,26 @@ class DataService {
             logger.error(err);
             return false;
         }
+    }
+
+    // A failing connection reports an error on every reconnect attempt or missed ping, so only the first of an outage is
+    // logged. It has passed once the client reconnects, or a ping is answered on a connection which never dropped
+    private logRedisConnection(client: RedisClientType) {
+        let isFailing = false;
+        const recovered = () => {
+            if (isFailing) {
+                isFailing = false;
+                logger.info("Redis is answering again");
+            }
+        };
+        client.on("error", (err) => {
+            if (!isFailing) {
+                isFailing = true;
+                logger.error(new Error("Redis stopped answering", { cause: err }));
+            }
+        });
+        client.on("ready", recovered);
+        client.on("ping-interval", recovered);
     }
 
     private getRepository<T extends Database<any>>(key: string): T {

@@ -96,6 +96,7 @@ export default function CardPickerDropdown({
     const [debouncedSearch, setDebouncedSearch] = useState("");
     const anchorRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    const contentRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const handle = setTimeout(() => setDebouncedSearch(search.trim()), SEARCH_DEBOUNCE_MS);
@@ -106,16 +107,24 @@ export default function CardPickerDropdown({
     const isOpenRef = useRef(isOpen);
     isOpenRef.current = isOpen;
 
-    // PopoverContent's react-aria Dialog focuses itself on mount, stealing focus from this input.
-    // Reacting to the focus event (its element is always tabIndex=-1) beats racing its own effect.
+    // PopoverContent's Dialog steals focus on mount, so only its own dialog is answered, and never mid-refocus:
+    // focus events fire synchronously, so another handler refocusing in answer would bounce until the stack overflows
+    const isRefocusingRef = useRef(false);
     useEffect(() => {
         const handleFocusIn = () => {
-            if (!isOpenRef.current) {
+            if (!isOpenRef.current || isRefocusingRef.current) {
                 return;
             }
             const active = document.activeElement as HTMLElement | null;
-            if (active && active !== inputRef.current && active.tabIndex === -1) {
+            const isOwnDialog = !!active && active !== contentRef.current && !!active.contains(contentRef.current);
+            if (!isOwnDialog) {
+                return;
+            }
+            isRefocusingRef.current = true;
+            try {
                 inputRef.current?.focus();
+            } finally {
+                isRefocusingRef.current = false;
             }
         };
         document.addEventListener("focusin", handleFocusIn);
@@ -194,7 +203,10 @@ export default function CardPickerDropdown({
                 />
             </div>
             <PopoverContent>
-                <div className="@container w-[45rem] max-w-[calc(100vw-2rem)] max-h-[28rem] overflow-y-auto p-3">
+                <div
+                    ref={contentRef}
+                    className="@container w-[45rem] max-w-[calc(100vw-2rem)] max-h-[28rem] overflow-y-auto p-3"
+                >
                     <CardGrid<ILabeledCard>
                         query={useSearchTDBCardsQuery}
                         queryArgs={queryArgs}

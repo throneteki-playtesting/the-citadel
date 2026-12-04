@@ -30,7 +30,7 @@ const CardImage = ({ className, style, card: identifier, orientation }: CardImag
 
     useEffect(() => {
         const fetchCardAsync = async (code: Code) => {
-            const fetched = await fetchCard(code).unwrap();
+            const fetched = await fetchCard({ code }).unwrap();
             setImageUrl(fetched.imageUrl);
             setDefaultOrientation(fetched.type === "plot" ? "horizontal" : "vertical");
             setAlt(fetched.name);

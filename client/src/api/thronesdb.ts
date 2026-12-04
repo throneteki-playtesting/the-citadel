@@ -3,15 +3,19 @@ import { Code, ILabeledCard } from "common/models/cards";
 import { buildUrl } from "common/utils";
 import { IDecklist } from "common/models/decks";
 import { UUID } from "common/models/shared";
+import { ISO8601String } from "common/types";
 import { IGetRequest, IGetResponse } from "server/types";
+import { QUERY_TIMEOUT_MS } from "./queryTimeout";
 
 const thronesdbApi = createApi({
     reducerPath: "thronesdbApi",
-    baseQuery: fetchBaseQuery({ baseUrl: "/thronesdb" }),
+    // Every endpoint here is a query
+    baseQuery: fetchBaseQuery({ baseUrl: "/thronesdb", timeout: QUERY_TIMEOUT_MS }),
     endpoints: (builder) => ({
-        getTDBCard: builder.query<ILabeledCard, Code>({
-            query: (code) => {
-                const url = buildUrl(`card/${code}`);
+        // A playtesting code is answered with the version in play `at` that time (eg. a deck's last update), else its latest
+        getTDBCard: builder.query<ILabeledCard, { code: Code; at?: ISO8601String }>({
+            query: ({ code, at }) => {
+                const url = buildUrl(`card/${code}`, { at });
                 return { url, method: "GET" };
             }
         }),

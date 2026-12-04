@@ -1,7 +1,7 @@
-import { ILabeledCard, IPlaytestCard, NoteType, factions, uniqueTypes } from "common/models/cards";
+import { Code, ILabeledCard, IPlaytestCard, NoteType, factions, uniqueTypes } from "common/models/cards";
 import { FactionCardCount, IProject, IProjectRelease } from "common/models/projects";
 import { ISlot, orderByPreference } from "common/models/slots";
-import { getReleaseCapacity, SemanticVersion, THRONESDB_URL } from "common/utils";
+import { getBaseCardValues, getReleaseCapacity, SemanticVersion, THRONESDB_URL } from "common/utils";
 import { IGetResponse, OAuthTokenResponse } from "./types";
 import { IDecklist } from "common/models/decks";
 import { camelCase, startCase, uniq } from "lodash-es";
@@ -182,6 +182,17 @@ export function convertTDBCard(obj: any): ILabeledCard {
         workInProgress: obj.work_in_progress,
         label: obj.label
     };
+}
+
+// Answers a playtesting code in ThronesDB's shape, keeping the code it was asked for
+export function convertPlaytestCard(card: IPlaytestCard, code: Code): ILabeledCard {
+    return {
+        ...getBaseCardValues(card),
+        code,
+        label: `${card.name} (v${card.version})`,
+        imageUrl: card._metadata?.imageUrl,
+        workInProgress: !card.released
+    } as ILabeledCard;
 }
 
 const THRONESDB_TOKEN_REDIS_KEY = "thronesdb_access_token";
