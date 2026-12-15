@@ -8,6 +8,7 @@ import { deleteImage, syncImage } from "@/rendering/hosting";
 import { BasicAuditableRepository } from "./shared";
 import { renumberDocuments } from "./renumber";
 import { deleteDraft, syncCardForum } from "@/discord/forums/cardForum";
+import { syncCardInquiryThreadNames } from "@/discord/forums/refinementForum";
 import { clearIssues, syncIssues } from "@/github/issues";
 import { IPlaytestingUpdate } from "common/models/projects";
 import { syncCodePullRequests } from "@/github/pullRequests";
@@ -178,6 +179,7 @@ export default class CardsRepository extends BasicAuditableRepository<"card", IP
                         data = result;
                     })
             },
+            { priority: 1, func: () => syncCardInquiryThreadNames(data) },
             { priority: 1, func: () => syncCodePullRequests() },
             { priority: 2, func: () => syncPlaytestingUpdateAnnouncements() }
         ];

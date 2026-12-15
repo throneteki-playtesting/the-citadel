@@ -7,6 +7,7 @@ import { renumberDocuments } from "./renumber";
 import { Filter, SingleOrArray } from "common/types";
 import { asArray } from "common/utils";
 import { deleteReleaseChecks, syncReleaseChecks } from "@/discord/forums/releaseChecks";
+import { syncInquiryThreadNames } from "@/discord/forums/refinementForum";
 
 // Filter/sort-only fields, computed by the virtualFields stages below - never part of the stored document
 export type ISlotFilterable = ISlot & {
@@ -278,7 +279,8 @@ export default class SlotsRepository extends BasicAuditableRepository<"slot", IS
             () =>
                 syncReleaseChecks(data).then((result) => {
                     data = result;
-                })
+                }),
+            () => syncInquiryThreadNames(data)
         ];
 
         await this.internalSync(syncs);

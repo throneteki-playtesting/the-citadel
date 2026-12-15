@@ -7,8 +7,8 @@ import { IProject } from "common/models/projects";
 import { useSyncProjectDiscordMutation } from "../../api";
 import { useProjectSync } from "../../hooks/useSync";
 import { useDiscordHref } from "../../hooks/useDiscordLink";
-import Timestamp from "../timestamp";
 import { StatusData } from "./baseStatus";
+import { syncErrorDescription } from "./syncErrorDescription";
 
 // A draft project's planning forum: a way in once it is there, and a way to make it where it isn't
 export function useDiscordForumStatus(project: IProject) {
@@ -47,13 +47,7 @@ export function useDiscordForumStatus(project: IProject) {
                 onPress: () => syncFn(),
                 longPressOptions,
                 color: "danger",
-                description: retryAt ? (
-                    <>
-                        {error}, try again <Timestamp date={retryAt} variant="long" inline />
-                    </>
-                ) : (
-                    (error ?? "Failed to Sync")
-                )
+                description: syncErrorDescription({ error, retryAt })
             };
         }
         if (!discord?.forumUrl) {

@@ -1,13 +1,17 @@
-import { ColorResolvable } from "discord.js";
+import { ColorResolvable, RateLimitError, ThreadChannel } from "discord.js";
 import * as discordEmojis from "discord-emoji";
-import { dataService } from "@/services";
+import { dataService, logger } from "@/services";
 import { ReactionType } from "common/models/cards";
+import { compact } from "lodash-es";
+import { SyncEmitter } from "@/services/sseService";
+import { SyncDataMap, SyncType } from "@/types";
 
 /** Discord's own caps on how much text a single embed part will carry */
 export const EMBED_DESCRIPTION_MAX = 4096;
 export const EMBED_FIELD_MAX = 1024;
 /** Discord's cap on a single Components V2 Text Display's content */
 export const TEXT_DISPLAY_MAX = 4000;
+const THREAD_NAME_MAX = 100;
 
 /** The emoji for a suggestion's like and dislike, on its buttons and as a reaction to its post */
 export const suggestionReactionEmojis = {
@@ -86,4 +90,54 @@ export function plural(count: number, singular: string, plural = `${singular}s`)
 export function extractFromURL(url: string) {
     const [, guildId, channelId, messageId] = url.match(/(\d+)\/(\d+)\/(\d+)$/) || [];
     return { guildId, channelId, messageId };
+}
+
+export function fitThreadName(name: string) {
+    return name.length > THREAD_NAME_MAX ? `${name.slice(0, THREAD_NAME_MAX - 1)}…` : name;
+}
+
+// A sync which went through but couldn't do all it meant to, and when it can be tried again if that is known
+export type SyncProblem = { message: string; retryAt?: Date };
+export type Synced<T> = { synced: T; problem?: SyncProblem };
+
+// Runs a call Discord may tell to wait, handing back the problem rather than throwing when it does
+export async function untilRateLimited(action: () => Promise<unknown>, what: string): Promise<SyncProblem | undefined> {
+    try {
+        await action();
+    } catch (err) {
+        if (!(err instanceof RateLimitError)) {
+            throw err;
+        }
+        const minutes = Math.ceil(err.retryAfter / 60000);
+        logger.warn(`[Discord] Can't ${what} for another ${minutes} minutes - it will be tried again on the next sync`);
+        return { message: "Rate limited", retryAt: new Date(Date.now() + err.retryAfter) };
+    }
+}
+
+// Discord allows two renames in ten minutes; a refused one is handed back for the caller to leave unsynced
+export async function syncThreadName(thread: ThreadChannel, name: string): Promise<SyncProblem | undefined> {
+    if (thread.name === name) {
+        return undefined;
+    }
+    return untilRateLimited(async () => {
+        const wasArchived = thread.archived;
+        logger.info(`[Discord] Renaming thread ${thread.name} to ${name}`);
+        await thread.edit({ name, ...(wasArchived && { archived: false }) });
+        if (wasArchived) {
+            await thread.setArchived(true);
+        }
+    }, `rename ${thread.name} to ${name}`);
+}
+
+export function finishSync<K extends SyncType>(
+    emitter: SyncEmitter<K>,
+    synced: SyncDataMap[K],
+    problems: (SyncProblem | undefined)[]
+) {
+    const [problem] = compact(problems);
+    if (problem) {
+        emitter.error(problem.message, problem.retryAt);
+    } else {
+        emitter.complete(synced);
+    }
 }

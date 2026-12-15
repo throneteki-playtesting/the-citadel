@@ -8,7 +8,6 @@ import {
     Guild,
     GuildForumTag,
     GuildForumThreadMessageCreateOptions,
-    RateLimitError,
     RESTJSONErrorCodes,
     ThreadChannel,
     MediaGalleryBuilder,
@@ -20,7 +19,18 @@ import {
     Role,
     TextDisplayBuilder
 } from "discord.js";
-import { labelEmojis, colors, extractFromURL, TEXT_DISPLAY_MAX, unicodeEmojis } from "../utils";
+import {
+    labelEmojis,
+    colors,
+    extractFromURL,
+    finishSync,
+    fitThreadName,
+    Synced,
+    SyncProblem,
+    syncThreadName,
+    TEXT_DISPLAY_MAX,
+    unicodeEmojis
+} from "../utils";
 import { toDiscord } from "common/richText/toDiscord";
 import { truncateHtml } from "common/richText/truncate";
 import { dataService, discordService, logger } from "@/services";
@@ -58,6 +68,7 @@ async function syncCardThread(
     forced: boolean = false
 ): Promise<IPlaytestCard> {
     try {
+        let problem: SyncProblem | undefined;
         context = context ?? (await getCardForumContext());
         if (forced || isMessageOutdated(card)) {
             // Drafts & Regular releases are treated differently:
@@ -96,7 +107,7 @@ async function syncCardThread(
                     // Forced or outdated, and a message already exists - refresh it in place, no new thread
                     emitter.progress("Refreshing");
                     logger.info(`[Discord] Refreshing ${card.name} (${card.version})`);
-                    card = await refreshCardMessage(card, context);
+                    ({ synced: card, problem } = await refreshCardMessage(card, context));
                 } else {
                     // No message exists yet - look for a legacy thread to adopt, else create a new one
                     emitter.progress("Searching");
@@ -129,7 +140,7 @@ async function syncCardThread(
             }
             [card] = await dataService.cards.update([card], false, false, false);
         }
-        emitter.complete(card);
+        finishSync(emitter, card, [problem]);
     } catch (err) {
         emitter.error("Failure");
         logger.warn(new Error(`[Discord] Failed to sync ${card.name} (${card.version})`, { cause: err }));
@@ -314,7 +325,7 @@ async function closePlaytestingThread(card: IPlaytestCard, playtestingUrl: strin
 }
 
 /** Regenerates and re-sends the given card's own starter message, in place - no thread/tag changes */
-async function refreshCardMessage(card: IPlaytestCard, context: CardForumContext) {
+async function refreshCardMessage(card: IPlaytestCard, context: CardForumContext): Promise<Synced<IPlaytestCard>> {
     try {
         if (!card._metadata?.discord?.messageUrl) {
             throw new Error("Cannot refresh message of card as message url is missing");
@@ -342,17 +353,20 @@ async function refreshCardMessage(card: IPlaytestCard, context: CardForumContext
         if (!channel?.isThread()) {
             throw new Error(`Found channel is not a thread with id: ${channelId}`);
         }
+        const problem = await syncThreadName(channel, threadNameFor(card));
         const message = await channel.messages.fetch(messageId);
         if (!isComponentsV2(message)) {
             logger.warn(
                 `[Discord] Cannot refresh ${card.name} (${card.version}) in place - its message predates Components V2 and can't be converted; delete the thread to have it recreated`
             );
-            return card;
+            return { synced: card, problem };
         }
         await message.edit(messageOptions as MessageEditOptions);
 
-        merge(card, { _metadata: { discord: { lastSynced: new Date() } } });
-        return card;
+        if (!problem) {
+            merge(card, { _metadata: { discord: { lastSynced: new Date() } } });
+        }
+        return { synced: card, problem };
     } catch (err) {
         throw new Error(`Error refreshing message for ${card.name} (${card.version})`, { cause: err });
     }
@@ -579,22 +593,9 @@ export async function updateReveal(card: IPlaytestCard, preview: IPlaytestCard) 
 }
 
 async function refreshPreview(card: IPlaytestCard, context: CardForumContext) {
-    card = await refreshCardMessage(card, context);
+    ({ synced: card } = await refreshCardMessage(card, context));
     const thread = await threadAt(card._metadata.discord.messageUrl, context.guild);
-    const name = threadNameFor(card);
-    try {
-        if (thread.name !== name) {
-            await thread.setName(name);
-        }
-        await thread.setAppliedTags(tagsFor(card, context).map((tag) => tag.id));
-    } catch (err) {
-        if (!(err instanceof RateLimitError)) {
-            throw err;
-        }
-        logger.warn(
-            `[Discord] Can't rename the preview of ${card.name} yet - it will be tried again on the next update`
-        );
-    }
+    await thread.setAppliedTags(tagsFor(card, context).map((tag) => tag.id));
     return card;
 }
 
@@ -823,7 +824,7 @@ async function suggestionFooter(card: IPlaytestCard) {
 
 // Thread helper functions
 function threadNameFor(card: IPlaytestCard) {
-    return `${card.number}. ${card.name} (${threadLabelFor(card)})`;
+    return fitThreadName(`${card.number}. ${card.name} (${threadLabelFor(card)})`);
 }
 // A released card is named apart from the playtesting thread it follows, which may share its version
 function threadLabelFor(card: IPlaytestCard) {

@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { faRotate } from "@fortawesome/free-solid-svg-icons";
 import { useGetReviewQuery, useSyncReviewDiscordMutation } from "../../api";
 import { BaseStatus, StatusData } from "./baseStatus";
+import { syncErrorDescription } from "./syncErrorDescription";
 import { BaseElementProps } from "../../types";
 import { SemanticVersion } from "common/utils";
 import { useReviewSync } from "../../hooks/useSync";
@@ -24,7 +25,7 @@ export default function DiscordReviewStatus({
     const { data: review, isLoading } = useGetReviewQuery({ project, number, version, reviewer });
 
     const [syncReviewDiscord, { isLoading: isSyncing }] = useSyncReviewDiscordMutation();
-    const { status, step, error } = useReviewSync(review).discord;
+    const { status, step, error, retryAt } = useReviewSync(review).discord;
 
     const hasSyncPermission = usePermission(Permission.SYNC_REVIEW_DISCORD);
     const { href, isApp } = useDiscordHref(review?._metadata?.discord?.messageUrl ?? "");
@@ -68,7 +69,7 @@ export default function DiscordReviewStatus({
                 icon: <FontAwesomeIcon icon={faRotate} />,
                 onPress,
                 color: "danger",
-                description: error ?? "Failed to Sync"
+                description: syncErrorDescription({ error, retryAt })
             };
         }
         if (!review._metadata?.discord?.messageUrl) {
@@ -99,6 +100,7 @@ export default function DiscordReviewStatus({
         isSyncing,
         number,
         project,
+        retryAt,
         review,
         reviewer,
         status,

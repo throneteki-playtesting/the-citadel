@@ -11,7 +11,18 @@ import {
     ActionRowBuilder,
     ButtonBuilder
 } from "discord.js";
-import { colors, labelEmojis, extractFromURL, EMBED_DESCRIPTION_MAX, EMBED_FIELD_MAX } from "../utils";
+import {
+    colors,
+    labelEmojis,
+    extractFromURL,
+    EMBED_DESCRIPTION_MAX,
+    EMBED_FIELD_MAX,
+    finishSync,
+    fitThreadName,
+    Synced,
+    SyncProblem,
+    syncThreadName
+} from "../utils";
 import { toDiscord } from "common/richText/toDiscord";
 import { chunkHtml } from "common/richText/truncate";
 import { capitalize, merge } from "lodash-es";
@@ -43,6 +54,7 @@ async function syncReviewThread(
     forced: boolean = false
 ): Promise<IPlaytestReview> {
     try {
+        let problem: SyncProblem | undefined;
         context = context ?? (await getPlaytestingReviewContext());
         if (isMessageOutdated(review)) {
             emitter.progress("Syncing");
@@ -81,7 +93,7 @@ async function syncReviewThread(
             if (forced || isMessageOutdated(review)) {
                 emitter.progress("Syncing");
                 if (initialExists) {
-                    review = await updateInitial(review, card, user, context);
+                    ({ synced: review, problem } = await updateInitial(review, card, user, context));
                 } else {
                     review = await createInitial(review, card, user, context);
                 }
@@ -91,7 +103,7 @@ async function syncReviewThread(
             );
             [review] = await dataService.reviews.update([review], false, false, false);
         }
-        emitter.complete(review);
+        finishSync(emitter, review, [problem]);
     } catch (err) {
         emitter.error("Failure");
         logger.warn(
@@ -147,7 +159,7 @@ export async function updateInitial(
     card: IPlaytestCard,
     user: User,
     context?: PlaytestingReviewContext
-) {
+): Promise<Synced<IPlaytestReview>> {
     try {
         context = context ?? (await getPlaytestingReviewContext());
 
@@ -163,13 +175,17 @@ export async function updateInitial(
             throw new Error(`Found channel is not a thread with id: ${channelId}`);
         }
 
+        const problem = await syncThreadName(channel, threadNameFor(card, user));
+
         // Update original message on thread
         const thread = await getThreadFor(review);
         let message = await channel.messages.fetch(messageId);
         const initialMessage = await messages.initial(review, user, card);
         message = await message.edit(initialMessage);
 
-        merge(review, { _metadata: { discord: { messageUrl: message.url, lastSynced: new Date() } } });
+        merge(review, {
+            _metadata: { discord: { messageUrl: message.url, ...(!problem && { lastSynced: new Date() }) } }
+        });
 
         // Then, send update message to thread, ensuring the correct user is listed as the updater
         let updatedBy = user;
@@ -179,7 +195,7 @@ export async function updateInitial(
         const updateMessage = messages.update(review, updatedBy);
         await thread.send(updateMessage);
 
-        return review;
+        return { synced: review, problem };
     } catch (err) {
         throw new Error(
             `Error updating review thread for ${parseCardCode(false, review.project, review.number)} (${review.version}) review by ${review.reviewer}`,
@@ -240,7 +256,7 @@ export async function deleteInitial(review: IPlaytestReview, context?: Playtesti
 // Thread helper functions
 function threadNameFor(card: IPlaytestCard, user: User) {
     const cardLabel = `${card.name} (${isPreview(card) ? "Preview" : card.version})`;
-    return `${card.number} | ${cardLabel} - ${user.displayname}`;
+    return fitThreadName(`${card.number} | ${cardLabel} - ${user.displayname}`);
 }
 async function createThreadFor(
     review: IPlaytestReview,

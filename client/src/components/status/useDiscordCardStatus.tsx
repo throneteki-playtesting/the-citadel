@@ -9,13 +9,14 @@ import { useGetCardQuery, useSyncCardDiscordMutation } from "../../api";
 import { useCardSync } from "../../hooks/useSync";
 import { usePermission } from "../../hooks/usePermission";
 import { StatusData } from "./baseStatus";
+import { syncErrorDescription } from "./syncErrorDescription";
 import { useDiscordHref } from "../../hooks/useDiscordLink";
 
 export function useDiscordCardStatus(project: number, number: number, version?: SemanticVersion) {
     const { data: card, isLoading } = useGetCardQuery({ project, number, version: version ?? "latest" });
 
     const [syncCardDiscord, { isLoading: isSyncing }] = useSyncCardDiscordMutation();
-    const { status, step, error } = useCardSync(card).discord;
+    const { status, step, error, retryAt } = useCardSync(card).discord;
 
     const hasSyncPermission = usePermission(Permission.SYNC_CARD_DISCORD);
     const { href, isApp } = useDiscordHref(card?._metadata?.discord?.messageUrl ?? "");
@@ -60,7 +61,7 @@ export function useDiscordCardStatus(project: number, number: number, version?: 
                 icon: <FontAwesomeIcon icon={faRotate} size="xl" />,
                 onPress,
                 color: "danger",
-                description: error ?? "Failed to Sync"
+                description: syncErrorDescription({ error, retryAt })
             };
         }
         if (
@@ -86,7 +87,7 @@ export function useDiscordCardStatus(project: number, number: number, version?: 
             color: "success",
             description: "Synced"
         };
-    }, [card, error, hasSyncPermission, href, isApp, isSyncing, status, step, syncCardDiscord]);
+    }, [card, error, hasSyncPermission, href, isApp, isSyncing, retryAt, status, step, syncCardDiscord]);
 
     return { data, isLoading };
 }

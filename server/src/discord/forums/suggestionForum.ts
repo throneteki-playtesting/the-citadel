@@ -23,7 +23,16 @@ import {
 } from "discord.js";
 import { orderedStep, syncBatch, syncInOrder } from "@/concurrency";
 import { isEqual, merge } from "lodash-es";
-import { colors, extractFromURL, suggestionReactionEmojis } from "../utils";
+import {
+    colors,
+    extractFromURL,
+    finishSync,
+    fitThreadName,
+    suggestionReactionEmojis,
+    Synced,
+    SyncProblem,
+    syncThreadName
+} from "../utils";
 import { Code, countReactionsByType, ICardSuggestion } from "common/models/cards";
 import { dataService, discordService, logger, thronesDbCardPoolService } from "@/services";
 import { factionNames, renderCardSuggestion, THRONESDB_URL } from "common/utils";
@@ -34,8 +43,6 @@ import { toDiscord } from "common/richText/toDiscord";
 import { closeLegacyThread } from "./legacySuggestionThreads";
 
 export const FORUM_NAME = "suggestion-forum";
-// Discord's own cap on a thread's name
-const THREAD_NAME_MAX = 100;
 // Shared with server/src/discord/buttons/, which routes a click back here by this customId prefix
 export const SUGGESTION_REACTION_PREFIX = "suggestion-reaction";
 
@@ -109,12 +116,13 @@ async function syncSuggestionThread(
     forced: boolean = false
 ): Promise<ICardSuggestion> {
     try {
+        let problem: SyncProblem | undefined;
         if (forced || isMessageOutdated(suggestion)) {
             const messageExists = !!suggestion._metadata?.discord?.messageUrl;
             if (messageExists) {
                 emitter.progress("Refreshing");
                 logger.info(`[Discord] Refreshing suggestion thread for "${suggestion.card.name}" (${suggestion.id})`);
-                suggestion = await refreshSuggestionThread(suggestion, context);
+                ({ synced: suggestion, problem } = await refreshSuggestionThread(suggestion, context));
             } else {
                 emitter.progress("Creating");
                 logger.info(`[Discord] Creating suggestion thread for "${suggestion.card.name}" (${suggestion.id})`);
@@ -125,7 +133,7 @@ async function syncSuggestionThread(
                 `[Discord] Synced suggestion "${suggestion.card.name}" (${suggestion.id}): ${suggestion._metadata?.discord?.messageUrl}`
             );
         }
-        emitter.complete(suggestion);
+        finishSync(emitter, suggestion, [problem]);
     } catch (err) {
         emitter.error("Failure");
         logger.warn(
@@ -176,7 +184,7 @@ async function createSuggestionThread(
 async function refreshSuggestionThread(
     suggestion: ICardSuggestion,
     context: SuggestionForumContext
-): Promise<ICardSuggestion> {
+): Promise<Synced<ICardSuggestion>> {
     const { channelId, messageId } = extractFromURL(suggestion._metadata.discord.messageUrl);
     const channel = await context.guild.channels.fetch(channelId);
     if (!channel?.isThread()) {
@@ -185,6 +193,7 @@ async function refreshSuggestionThread(
     if (channel.archived) {
         await channel.setArchived(false);
     }
+    const problem = await syncThreadName(channel, threadNameFor(suggestion));
 
     const message = await channel.messages.fetch(messageId);
     const { options, snapshot } = await buildStarterMessage(suggestion, await submitterName(suggestion));
@@ -195,8 +204,10 @@ async function refreshSuggestionThread(
         await channel.send(updatedNotice(suggestion, changed));
     }
 
-    merge(suggestion, { _metadata: { discord: { lastSynced: new Date(), lastSyncedSnapshot: snapshot } } });
-    return suggestion;
+    merge(suggestion, {
+        _metadata: { discord: { ...(!problem && { lastSynced: new Date() }), lastSyncedSnapshot: snapshot } }
+    });
+    return { synced: suggestion, problem };
 }
 
 /** Edits the reaction buttons' labels in place - never a full rebuild, since that re-renders and
@@ -381,8 +392,7 @@ export async function fetchThread(messageUrl: string) {
 }
 
 function threadNameFor(suggestion: ICardSuggestion) {
-    const name = suggestion.card.name;
-    return name.length > THREAD_NAME_MAX ? `${name.slice(0, THREAD_NAME_MAX - 1)}…` : name;
+    return fitThreadName(suggestion.card.name);
 }
 
 function viewOnCitadelButton(suggestion: ICardSuggestion) {

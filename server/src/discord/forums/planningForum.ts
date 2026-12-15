@@ -18,7 +18,6 @@ import {
     PermissionFlagsBits,
     PermissionsBitField,
     resolveColor,
-    RateLimitError,
     RESTJSONErrorCodes,
     SeparatorBuilder,
     TextDisplayBuilder,
@@ -47,12 +46,20 @@ import { factionNames, renderPlaytestingCard } from "common/utils";
 import { dataService, discordService, logger } from "@/services";
 import { getContext, requestContext } from "@/middleware/context";
 import { asPNG } from "@/rendering";
-import { colors, extractFromURL, unicodeEmojis } from "../utils";
+import {
+    colors,
+    extractFromURL,
+    finishSync,
+    fitThreadName,
+    SyncProblem,
+    syncThreadName,
+    unicodeEmojis,
+    untilRateLimited
+} from "../utils";
 
 const CATEGORY_NAME = "management";
 const CLOSED_TAG_NAME = "Closed";
 const FORUM_NAME_SUFFIX = "-planning";
-const THREAD_NAME_MAX = 100;
 const NOTES_MAX = 300;
 // A message holds 40 components: the slot's card takes up to 9, the closing card 5, and each option 3
 const OPTIONS_MAX = 7;
@@ -89,8 +96,6 @@ const forumMutex = keyedMutex<Pick<IProject, "number">>(({ number }) => String(n
 const slotMutex = keyedMutex<Pick<ISlot, "project" | "number">>(({ project, number }) => `${project}|${number}`);
 
 type SlotDiscord = NonNullable<NonNullable<ISlot["_metadata"]>["discord"]>;
-// A sync which went through but couldn't do all it meant to, and when it can be tried again if that is known
-type SyncProblem = { message: string; retryAt?: Date };
 type SyncedType = "project" | "slot";
 
 // The emoji sits straight against the code, as a channel name has no room for a space
@@ -106,11 +111,6 @@ const isForumCurrent = (project: IProject, forced: boolean) => {
     return !project.draft || (!forced && !!synced?.forumUrl && !needsSync(project.updated, synced.lastSynced));
 };
 
-const rateLimited = (err: RateLimitError): SyncProblem => ({
-    message: "Rate limited",
-    retryAt: new Date(Date.now() + err.retryAfter)
-});
-
 // Reports a sync as it starts, and as a failure if the work throws
 async function reporting<K extends SyncedType, T>(
     type: K,
@@ -124,28 +124,6 @@ async function reporting<K extends SyncedType, T>(
     } catch (err) {
         emitter.error("Failure");
         throw err;
-    }
-}
-
-function finishSync<K extends SyncedType>(emitter: SyncEmitter<K>, synced: SyncDataMap[K], problems: SyncProblem[]) {
-    if (problems.length > 0) {
-        emitter.error(problems[0].message, problems[0].retryAt);
-    } else {
-        emitter.complete(synced);
-    }
-}
-
-// Runs a call Discord may tell to wait, handing back the problem rather than throwing when it does
-async function untilRateLimited(action: () => Promise<unknown>, what: string): Promise<SyncProblem | undefined> {
-    try {
-        await action();
-    } catch (err) {
-        if (!(err instanceof RateLimitError)) {
-            throw err;
-        }
-        const minutes = Math.ceil(err.retryAfter / 60000);
-        logger.warn(`[Discord] Can't ${what} for another ${minutes} minutes - it will be tried again on the next sync`);
-        return rateLimited(err);
     }
 }
 
@@ -362,7 +340,7 @@ async function syncSlotPost(project: IProject, slot: ISlot, isForced = false) {
             const problems: SyncProblem[] = [];
             if (isRenaming) {
                 emitter.progress("Renaming");
-                const problem = await untilRateLimited(() => thread.setName(name), `rename ${thread.name} to ${name}`);
+                const problem = await syncThreadName(thread, name);
                 problems.push(...compact([problem]));
             }
 
@@ -626,7 +604,7 @@ async function threadName(slot: ISlot) {
         faction: slot.faction,
         number: { $lt: slot.number }
     });
-    return `#${slot.number} · ${factionNames[slot.faction]} · Card ${before + 1}`.slice(0, THREAD_NAME_MAX);
+    return fitThreadName(`#${slot.number} · ${factionNames[slot.faction]} · Card ${before + 1}`);
 }
 
 const projectUrl = (project: IProject) => `${process.env.CLIENT_HOST}/project/${project.number}`;

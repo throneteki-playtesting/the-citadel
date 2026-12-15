@@ -58,6 +58,7 @@ import { createSyncEmitter } from "@/services/sseService";
 import { computeCardProgress } from "@/services/progressService";
 import {
     closeInquiryDiscussion,
+    editInquiryDiscussion,
     endInquiryDiscussion,
     noChangeInquiryDiscussion,
     reopenInquiryDiscussion,
@@ -992,6 +993,7 @@ router.put(
             updatedBy: principal.id
         };
         const updated = await saveInquiries(slot, withInquiry(slot, edited));
+        void editInquiryDiscussion(project, updated, edited);
 
         await logActivity(
             LogCategory.SLOT,

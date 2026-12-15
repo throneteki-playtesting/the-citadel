@@ -8,13 +8,14 @@ import { useGetSuggestionQuery, useSyncSuggestionDiscordMutation } from "../../a
 import { useSuggestionSync } from "../../hooks/useSync";
 import { usePermission } from "../../hooks/usePermission";
 import { StatusData } from "./baseStatus";
+import { syncErrorDescription } from "./syncErrorDescription";
 import { useDiscordHref } from "../../hooks/useDiscordLink";
 
 export function useDiscordSuggestionStatus(id: string) {
     const { data: suggestion, isLoading } = useGetSuggestionQuery(id, { skip: !id });
 
     const [syncSuggestionDiscord, { isLoading: isSyncing }] = useSyncSuggestionDiscordMutation();
-    const { status, step, error } = useSuggestionSync({ id }).discord;
+    const { status, step, error, retryAt } = useSuggestionSync({ id }).discord;
 
     const hasSyncPermission = usePermission(Permission.SYNC_SUGGESTIONS_DISCORD);
     const { href, isApp } = useDiscordHref(suggestion?._metadata?.discord?.messageUrl ?? "");
@@ -73,7 +74,7 @@ export function useDiscordSuggestionStatus(id: string) {
                 icon: <FontAwesomeIcon icon={faRotate} />,
                 onPress,
                 color: "danger",
-                description: error ?? "Failed to Sync"
+                description: syncErrorDescription({ error, retryAt })
             };
         }
         if (!suggestion._metadata?.discord?.messageUrl) {
@@ -96,7 +97,7 @@ export function useDiscordSuggestionStatus(id: string) {
             color: "success",
             description: "Synced"
         };
-    }, [error, hasSyncPermission, href, isApp, isSyncing, status, step, suggestion, syncSuggestionDiscord]);
+    }, [error, hasSyncPermission, href, isApp, isSyncing, retryAt, status, step, suggestion, syncSuggestionDiscord]);
 
     return { data, isLoading };
 }

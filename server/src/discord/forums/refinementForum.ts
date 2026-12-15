@@ -19,6 +19,7 @@ import {
     ThreadChannel
 } from "discord.js";
 import { Mutex } from "async-mutex";
+import { groupBy } from "lodash-es";
 import { IPlaytestCard } from "common/models/cards";
 import { IProject } from "common/models/projects";
 import { ISlot } from "common/models/slots";
@@ -29,6 +30,7 @@ import {
     InquirySeverity,
     inquirySeverityLabels,
     IRefinementInquiry,
+    isInquiryDiscussing,
     isInquiryOpen
 } from "common/models/refinement";
 import { getFinalCardNumber, parseCardCode, renderPlaytestingCard } from "common/utils";
@@ -37,17 +39,18 @@ import { truncateHtml } from "common/richText/truncate";
 import { dataService, discordService, logger } from "@/services";
 import { asPNG } from "@/rendering";
 import { getTimeLockedImageUrl } from "@/rendering/hosting";
-import { extractFromURL } from "../utils";
+import { extractFromURL, fitThreadName, syncThreadName } from "../utils";
+import { keyedMutex } from "@/concurrency";
 
 const FORUM_NAME = "refinement-forum";
 const REFINEMENT_ROLE_NAME = "Release Refinement Team";
-/** Discord's own cap on a thread's name */
-const THREAD_NAME_MAX = 100;
 const DETAIL_MAX = 1200;
 
 // Opening a discussion is the one operation two people can race - the button is on a page both of them
 // are looking at, and the loser of that race would open a second thread for the same inquiry
 const discussionMutex = new Mutex();
+// Two syncs at once would otherwise both see the old name, and spend both of Discord's renames on one change
+const renameMutex = keyedMutex<string>((messageUrl) => messageUrl);
 
 const SEVERITY_COLORS: Record<InquirySeverity, number> = {
     unchecked: 0x8a8a8a,
@@ -256,6 +259,76 @@ ${discordText(card.note.text, emojis)}`
     ]);
 }
 
+/** Redraws a reworded inquiry's opening post and tags; its thread's name follows on the slot's sync */
+export async function editInquiryDiscussion(project: IProject, slot: ISlot, inquiry: IRefinementInquiry) {
+    const startedBy = inquiry._metadata?.discord?.startedBy;
+    if (!startedBy) {
+        return;
+    }
+    await withThread(slot, inquiry, async (thread, context) => {
+        const [card, starter] = await Promise.all([latestCardOf(slot), thread.fetchStarterMessage()]);
+        if (!card || !starter?.flags.has(MessageFlags.IsComponentsV2)) {
+            return;
+        }
+        const [emojis, image] = await Promise.all([
+            discordService.getEmojiMap(),
+            cardImage(card, "card.png", label(slot, inquiry))
+        ]);
+        await starter.edit({
+            ...openingMessage(project, slot, inquiry, card, startedBy, context, emojis, image),
+            attachments: []
+        });
+        await thread.setAppliedTags(tagsFor(context, project, inquiry).map((tag) => tag.id));
+        logger.info(`[Discord] Redrew edited refinement discussion for ${label(slot, inquiry)}`);
+    });
+}
+
+// Names are compared on every sync, so a rename Discord refused is simply tried again on the next
+export async function syncInquiryThreadNames(slots: ISlot[]) {
+    await Promise.all(slots.map(syncSlotInquiryThreadNames));
+}
+
+async function syncSlotInquiryThreadNames(slot: ISlot) {
+    const discussed = slot.statuses.design.inquiries.filter(isInquiryDiscussing);
+    if (discussed.length === 0) {
+        return;
+    }
+    const card = await latestCardOf(slot);
+    if (!card) {
+        return;
+    }
+    await Promise.all(discussed.map((inquiry) => syncInquiryThreadName(slot, inquiry, card)));
+}
+
+async function syncInquiryThreadName(slot: ISlot, inquiry: IRefinementInquiry, card: IPlaytestCard) {
+    const messageUrl = inquiry._metadata?.discord?.messageUrl;
+    await renameMutex(messageUrl).runExclusive(async () => {
+        try {
+            const thread = await fetchThread(messageUrl);
+            if (thread) {
+                await syncThreadName(thread, threadName(slot, inquiry, card));
+            }
+        } catch (err) {
+            logger.warn(new Error(`[Discord] Failed to rename discussion for ${label(slot, inquiry)}`, { cause: err }));
+        }
+    });
+}
+
+// A renamed card renames the threads of its slot's open inquiries
+export async function syncCardInquiryThreadNames(cards: IPlaytestCard[]) {
+    const latest = cards.filter((card) => card.latest && !card.draft);
+    const byProject = groupBy(latest, (card) => card.project);
+    const slots = await Promise.all(
+        Object.values(byProject).map((projectCards) =>
+            dataService.slots.read({
+                project: projectCards[0].project,
+                number: { $in: projectCards.map((card) => card.number) }
+            })
+        )
+    );
+    await syncInquiryThreadNames(slots.flat());
+}
+
 /** Clears the stored thread of an inquiry whose thread was deleted from Discord, so it can be opened again */
 export async function onRefinementForumMessageDeleted(messageUrl: string) {
     const affected = await dataService.slots.read({
@@ -396,17 +469,20 @@ async function fetchThread(messageUrl: string) {
     }
 }
 
+async function latestCardOf(slot: ISlot) {
+    const [card] = await dataService.cards.read({ project: slot.project, number: slot.number, latest: true });
+    return card;
+}
+
 /** What the record says right now, rather than what the caller was holding when it asked */
 async function storedDiscord(slot: ISlot, inquiry: number) {
     const [current] = await dataService.slots.read({ project: slot.project, number: slot.number });
     return current?.statuses.design.inquiries.find((entry) => entry.inquiry === inquiry)?._metadata?.discord;
 }
 
-// The card the inquiry is about leads, since the forum lists threads from many cards at once. Cut to fit
-// rather than left for Discord to refuse: a long card name is not a reason to lose the thread
+// The card the inquiry is about leads, since the forum lists threads from many cards at once
 function threadName(slot: ISlot, inquiry: IRefinementInquiry, card: IPlaytestCard) {
-    const name = `${slot.number}. ${card.name} - ${inquiry.summary}`;
-    return name.length > THREAD_NAME_MAX ? `${name.slice(0, THREAD_NAME_MAX - 1)}…` : name;
+    return fitThreadName(`${slot.number}. ${card.name} - ${inquiry.summary}`);
 }
 
 function label(slot: ISlot, inquiry: IRefinementInquiry) {
