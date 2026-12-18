@@ -584,7 +584,7 @@ router.delete(
                 throw new ApiErrorResponse(
                     StatusCodes.BAD_REQUEST,
                     "Invalid Data",
-                    `Draft card for #${number} in project #${project} does not exist`
+                    `Draft card for #${number} in project #${project.number} does not exist`
                 );
             }
 
