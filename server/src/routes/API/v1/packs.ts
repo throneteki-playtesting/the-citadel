@@ -8,6 +8,8 @@ import { loadProject } from "@/utils";
 import { StatusCodes } from "http-status-codes";
 import { toJSONExportCard, getFinalCardNumber } from "common/utils";
 import { ApiErrorResponse } from "@/errors";
+import { validateRequest } from "@/middleware/permissions";
+import Permission from "common/models/permissions";
 
 const router = express.Router();
 
@@ -17,6 +19,7 @@ const ProjectParams = {
 
 router.get(
     "/:project/development",
+    validateRequest(Permission.READ_PROJECTS),
     celebrate({ [Segments.PARAMS]: ProjectParams }),
     loadProject,
     asyncHandler<{ project: number }, unknown, unknown, unknown>(async (req, res) => {
@@ -38,6 +41,7 @@ router.get(
 
 router.get(
     "/:project/release/:code",
+    validateRequest(Permission.READ_PROJECTS),
     celebrate({
         [Segments.PARAMS]: { ...ProjectParams, code: Joi.string().required() }
     }),

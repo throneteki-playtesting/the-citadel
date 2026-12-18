@@ -98,7 +98,7 @@ export default function ArtworkTab({ project, number, showTrack, onBack }: Artwo
     const save = async (status: ArtworkStatus = draft.status) => {
         setPendingChange(undefined);
         try {
-            await updateSlotArtwork({ project, number, ...draft, status }).unwrap();
+            await updateSlotArtwork({ project, number, ...draft, type: draft.type ?? "", status }).unwrap();
         } catch (err) {
             if (!isValidationError(err)) {
                 showApiErrorToast(err, { title: "Failed to update artwork" });
