@@ -3,6 +3,7 @@ import request from "supertest";
 import { Express } from "express";
 import { StatusCodes } from "http-status-codes";
 import Permission from "common/models/permissions";
+import { dataService } from "@/services";
 import { asUser, seedLiveSlot, seedProject, startApp, TestUser } from "../helpers";
 
 let app: Express;
@@ -173,5 +174,22 @@ describe("artwork status", () => {
             .send({ type: "ai", status: "confirming", ai: { url: "https://example.com/art.png" } });
 
         expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.OK);
+    });
+
+    it("clears a type sent empty, keeping no type on the record", async () => {
+        await request(app)
+            .patch(artworkOf(3))
+            .set("Cookie", artworker.cookie)
+            .send({ type: "ai", status: "acquiring" });
+
+        const response = await request(app)
+            .patch(artworkOf(3))
+            .set("Cookie", artworker.cookie)
+            .send({ type: "", status: "pending" });
+        const [slot] = await dataService.slots.read({ project: PROJECT, number: 3 });
+
+        expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.OK);
+        expect(slot.statuses.artwork).not.toHaveProperty("type");
+        expect(slot.statuses.artwork.status).toBe("pending");
     });
 });
