@@ -199,9 +199,9 @@ function StatementBars({ statements }: { statements: Statements }) {
     );
 }
 const scoreBarClass: Record<StatementAnswer, string> = {
-    "strongly disagree": "bg-statement-1",
-    "somewhat disagree": "bg-statement-2",
-    "neither agree nor disagree": "bg-statement-3",
-    "somewhat agree": "bg-statement-4",
-    "strongly agree": "bg-statement-5"
+    1: "bg-statement-1",
+    2: "bg-statement-2",
+    3: "bg-statement-3",
+    4: "bg-statement-4",
+    5: "bg-statement-5"
 };

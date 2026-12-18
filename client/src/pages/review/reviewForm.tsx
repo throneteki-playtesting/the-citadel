@@ -310,8 +310,8 @@ export default function ReviewForm({ card: initialCard, reviewer: targetReviewer
                                     <SectionTitle>Review Questions</SectionTitle>
                                     <div className="font-sans">
                                         Respond to the following questions in how much you agree (
-                                        <StatementAnswerIcon answer="somewhat agree" />) or disagree (
-                                        <StatementAnswerIcon answer="somewhat disagree" />
+                                        <StatementAnswerIcon answer={4} />) or disagree (
+                                        <StatementAnswerIcon answer={2} />
                                         ).
                                     </div>
                                     <div className="space-y-1">
