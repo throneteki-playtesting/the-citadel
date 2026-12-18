@@ -81,6 +81,7 @@ router.post(
 // Update role
 router.put(
     "/:discordId",
+    validateRequest(Permission.EDIT_ROLES),
     validatePermissionDependencies(),
     validateRolePermissionDependenciesForUsers(),
     celebrate({ [Segments.BODY]: Schemas.Role.Full }),
