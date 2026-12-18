@@ -50,6 +50,7 @@ export default function Roles() {
     const [editingRole, setEditingRole] = useState<Role>();
 
     const canImpersonate = usePermission(Permission.IMPERSONATE_ROLE);
+    const canEdit = usePermission(Permission.EDIT_ROLES);
     const { impersonateRole, isImpersonating, isImpersonationActionPending } = useAuth();
 
     const columns = [
@@ -93,20 +94,22 @@ export default function Roles() {
                                     <FontAwesomeIcon icon={faEye} />
                                 </Button>
                             )}
-                            <Button
-                                isIconOnly
-                                size="sm"
-                                variant="light"
-                                isDisabled={!!editingRole}
-                                onPress={() => setEditingRole(role)}
-                            >
-                                <FontAwesomeIcon icon={faPencil} />
-                            </Button>
+                            {canEdit && (
+                                <Button
+                                    isIconOnly
+                                    size="sm"
+                                    variant="light"
+                                    isDisabled={!!editingRole}
+                                    onPress={() => setEditingRole(role)}
+                                >
+                                    <FontAwesomeIcon icon={faPencil} />
+                                </Button>
+                            )}
                         </div>
                     );
             }
         },
-        [canImpersonate, editingRole, impersonateRole, isImpersonating, isImpersonationActionPending]
+        [canEdit, canImpersonate, editingRole, impersonateRole, isImpersonating, isImpersonationActionPending]
     );
 
     return (
