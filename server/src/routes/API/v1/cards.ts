@@ -412,10 +412,13 @@ router.put(
         res.locals.draft = draft as IPlaytestCard[] | undefined;
         next();
     }),
-    // Permission check now uses already-loaded entities from res.locals
-    validateRequest((principal, req, res) => {
-        const { draft } = res.locals;
-        return hasPermission(principal, draft ? Permission.EDIT_CARDS : Permission.CREATE_CARDS);
+    // Creating a card needs CREATE_CARDS, changing an existing draft EDIT_CARDS: a draft project creates a new option
+    // with version 0.0.0, and any other project creates whenever the card has no draft yet
+    validateRequest<{ project: number; number: number }, unknown, IPlaytestCard, unknown>((principal, req, res) => {
+        const project = res.locals.project as IProject;
+        const drafts = res.locals.draft as IPlaytestCard[];
+        const creates = project.draft ? req.body.version === NEW_OPTION_VERSION : drafts.length === 0;
+        return hasPermission(principal, creates ? Permission.CREATE_CARDS : Permission.EDIT_CARDS);
     }),
     asyncHandler<{ project: number; number: number }, IPlaytestCard, DraftCardBody, unknown>(async (req, res) => {
         const { number } = req.params;
