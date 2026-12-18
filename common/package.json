@@ -2,7 +2,9 @@
     "name": "common",
     "version": "1.0.0",
     "description": "Common tools & models for all sibling projects",
-    "scripts": {},
+    "scripts": {
+        "test": "vitest run"
+    },
     "author": "Stephen Patane",
     "type": "module",
     "license": "MIT",
@@ -15,6 +17,7 @@
     "devDependencies": {
         "@types/lodash-es": "^4.17.12",
         "@types/node": "^25.9.2",
-        "@types/semver": "^7.7.1"
+        "@types/semver": "^7.7.1",
+        "vitest": "^5.1.2"
     }
 }
