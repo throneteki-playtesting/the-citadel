@@ -25,7 +25,13 @@ export function createApp() {
         })
     );
     app.use(partials());
-    app.use(express.json());
+    app.use(
+        express.json({
+            verify: (req: express.Request, _res, buf) => {
+                req.rawBody = buf;
+            }
+        })
+    );
     app.use(cookieParser());
 
     // Register relevant endpoints

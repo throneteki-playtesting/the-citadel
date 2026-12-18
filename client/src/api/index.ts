@@ -45,7 +45,7 @@ import {
     ReleaseCheckCategory,
     SlotStatuses
 } from "common/models/slots";
-import { IArtist, IArtworkProgress } from "common/models/artwork";
+import { ArtworkType, IArtist, IArtworkProgress } from "common/models/artwork";
 import { ISettingsMap, SettingsType } from "common/models/settings";
 import { InquirySeverity } from "common/models/refinement";
 import { ICardProgress } from "common/progress/calc";
@@ -921,7 +921,9 @@ const api = createApi({
         }),
         updateSlotArtwork: builder.mutation<
             ISlotArtworkDetail,
-            { project: number; number: number } & DeepPartial<IArtworkProgress>
+            { project: number; number: number } & Omit<DeepPartial<IArtworkProgress>, "type"> & {
+                    type?: ArtworkType | "";
+                }
         >({
             query: ({ project, number, ...body }) => {
                 const url = buildUrl(`projects/${project}/slots/${number}/artwork`);
