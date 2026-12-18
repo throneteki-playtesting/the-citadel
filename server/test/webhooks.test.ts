@@ -7,15 +7,15 @@ import { startApp } from "./helpers";
 
 let app: Express;
 
-const payload = { action: "opened", issue: { number: 1, title: "Test issue", labels: [] } };
+const payload = JSON.stringify({ action: "opened", issue: { number: 1, title: "Test issue", labels: [] } });
 
-function sign(body: unknown, secret = process.env.GITHUB_WEBHOOK_SECRET) {
-    return `sha256=${createHmac("sha256", secret).update(JSON.stringify(body)).digest("hex")}`;
+function sign(body: string, secret = process.env.GITHUB_WEBHOOK_SECRET) {
+    return `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
 }
 
-function deliver(signature?: string, body: unknown = payload) {
+function deliver(signature?: string, body = payload) {
     const pending = request(app).post("/webhooks/github/issue").set("Content-Type", "application/json");
-    return (signature ? pending.set("X-Hub-Signature-256", signature) : pending).send(JSON.stringify(body));
+    return (signature ? pending.set("X-Hub-Signature-256", signature) : pending).send(body);
 }
 
 beforeAll(async () => {
@@ -25,6 +25,14 @@ beforeAll(async () => {
 describe("GitHub webhooks", () => {
     it("accepts a delivery signed with the shared secret", async () => {
         const response = await deliver(sign(payload));
+
+        expect(response.status).toBe(StatusCodes.OK);
+    });
+
+    it("checks the signature against the body as sent, however it is formatted", async () => {
+        const formatted = JSON.stringify(JSON.parse(payload), null, 2);
+
+        const response = await deliver(sign(formatted), formatted);
 
         expect(response.status).toBe(StatusCodes.OK);
     });
@@ -42,7 +50,7 @@ describe("GitHub webhooks", () => {
     });
 
     it("refuses a delivery whose body was changed after signing", async () => {
-        const response = await deliver(sign(payload), { ...payload, action: "closed" });
+        const response = await deliver(sign(payload), payload.replace("opened", "closed"));
 
         expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
     });
