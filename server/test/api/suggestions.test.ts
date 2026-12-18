@@ -157,7 +157,7 @@ describe("drafts stay private", () => {
         const asReader = await request(app).get(`/api/v1/suggestions/${draft.id}`).set("Cookie", reader.cookie);
 
         expect(asDesigner.body.id).toBe(draft.id);
-        expect(asReader.body.id).toBeUndefined();
+        expect(asReader.status).toBe(StatusCodes.NOT_FOUND);
     });
 
     it("answers a reaction to somebody else's draft as though it did not exist", async () => {
@@ -255,6 +255,6 @@ describe("deleting", () => {
 
         expect(asOther.status).toBe(StatusCodes.FORBIDDEN);
         expect(asDesigner.status).toBe(StatusCodes.OK);
-        expect(read.body.id).toBeUndefined();
+        expect(read.status).toBe(StatusCodes.NOT_FOUND);
     });
 });
