@@ -1,3 +1,4 @@
+import { ISODate } from "common/models/isoDate";
 import { Checkbox, DatePicker, Input, Textarea } from "@heroui/react";
 import { CalendarDate, parseDate } from "@internationalized/date";
 import { ICommissionedArtwork } from "common/models/artwork";
@@ -32,7 +33,9 @@ export default function CommissionedPanel({
                     showMonthAndYearPickers
                     isDisabled={isDisabled}
                     value={toCalendarDate(commissioned.estimatedCompletion)}
-                    onChange={(value) => set("estimatedCompletion", value ? value.toDate("UTC") : undefined)}
+                    onChange={(value) =>
+                        set("estimatedCompletion", value ? value.toDate("UTC").toISOString() : undefined)
+                    }
                 />
                 <div className="md:col-span-2 flex flex-col sm:flex-row gap-3">
                     <Input
@@ -81,12 +84,12 @@ export default function CommissionedPanel({
     );
 }
 
-// Dates arrive from the API as strings, and the picker wants a calendar date rather than an instant
-function toCalendarDate(value?: Date | string): CalendarDate | null {
+// The picker wants a calendar date rather than an instant
+function toCalendarDate(value?: ISODate): CalendarDate | null {
     if (!value) {
         return null;
     }
-    const date = value instanceof Date ? value : new Date(value);
+    const date = new Date(value);
     if (isNaN(date.getTime())) {
         return null;
     }

@@ -1,3 +1,4 @@
+import { ISODate } from "common/models/isoDate";
 import { faCheck, faRotate } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Spinner } from "@heroui/react";
@@ -9,15 +10,15 @@ import Permission from "common/models/permissions";
 import { useVisibleProjectCards } from "./useVisibleProjectCards";
 
 function isSynced(card: {
-    _metadata?: { github?: { issueUrl?: string; lastSynced?: Date } };
+    _metadata?: { github?: { issueUrl?: string; lastSynced?: ISODate } };
     implemented: boolean;
-    updated: Date;
+    updated: ISODate;
 }) {
     if (card.implemented) {
         return true;
     }
     const github = card._metadata?.github;
-    return !!github?.issueUrl && (!github.lastSynced || github.lastSynced >= card.updated);
+    return !!github?.issueUrl && (!github.lastSynced || new Date(github.lastSynced) >= new Date(card.updated));
 }
 
 export function useGithubProjectStatus(project: number) {
