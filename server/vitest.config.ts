@@ -11,6 +11,7 @@ export default defineConfig({
         env: {
             NODE_ENV: "test",
             CLIENT_HOST: "http://localhost:5173",
+            GITHUB_WEBHOOK_SECRET: "test-webhook-secret",
             JWT_SECRET: "test-jwt-secret",
             ACCESS_TOKEN_TTL: "3600",
             REFRESH_TOKEN_TTL: "86400",
