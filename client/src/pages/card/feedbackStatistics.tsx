@@ -39,9 +39,17 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import StatementAnswerIcon from "../../components/statementAnswerIcon";
 import { DeckLink, DecklistLink } from "common/types";
-import { IPlaytestReview, statementAnswers, StatementQuestions, Statements } from "common/models/reviews";
+import { IPlaytestReview, StatementQuestions, Statements } from "common/models/reviews";
 import { useLazyGetTDBCardQuery, useLazyGetTDBDeckQuery } from "../../api/thronesdb";
-import { BaseTickContentProps, PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer } from "recharts";
+import {
+    BaseTickContentProps,
+    PolarAngleAxis,
+    PolarGrid,
+    PolarRadiusAxis,
+    Radar,
+    RadarChart,
+    ResponsiveContainer
+} from "recharts";
 import ThronesIcon from "../../components/thronesIcon";
 import { IconDefinition } from "@fortawesome/free-brands-svg-icons";
 import PermissionGate from "../../components/permissionGate";
@@ -193,11 +201,11 @@ function ReviewGraph({ className, style, dataSet }: ReviewGraphProps) {
     const radarData = useMemo(() => {
         const all = dataSet.reduce<{ [s in keyof Statements]: number[] }>(
             (avg, review) => {
-                avg.boring.push(statementAnswers.indexOf(review.statements.boring.toLowerCase()));
-                avg.competitive.push(statementAnswers.indexOf(review.statements.competitive.toLowerCase()));
-                avg.creative.push(statementAnswers.indexOf(review.statements.creative.toLowerCase()));
-                avg.balanced.push(statementAnswers.indexOf(review.statements.balanced.toLowerCase()));
-                avg.releasable.push(statementAnswers.indexOf(review.statements.releasable.toLowerCase()));
+                avg.boring.push(review.statements.boring);
+                avg.competitive.push(review.statements.competitive);
+                avg.creative.push(review.statements.creative);
+                avg.balanced.push(review.statements.balanced);
+                avg.releasable.push(review.statements.releasable);
                 return avg;
             },
             {
@@ -215,7 +223,7 @@ function ReviewGraph({ className, style, dataSet }: ReviewGraphProps) {
             data.push({
                 key,
                 question: StatementQuestions[key],
-                average: answers.length > 0 ? answers.reduce((a, b) => a + b) / answers.length : 0
+                average: answers.length > 0 ? answers.reduce((a, b) => a + b) / answers.length : 1
             });
         }
         return data;
@@ -266,6 +274,7 @@ function ReviewGraph({ className, style, dataSet }: ReviewGraphProps) {
                         dataKey="key"
                         tick={(props) => <RenderCustomAxisTick offset={iconOffset} {...props} />}
                     />
+                    <PolarRadiusAxis domain={[1, 5]} tick={false} axisLine={false} />
                     <Radar name="Review Averages" dataKey="average" stroke="#8884d8" fill="#8884d8" fillOpacity={0.6} />
                 </RadarChart>
             </ResponsiveContainer>

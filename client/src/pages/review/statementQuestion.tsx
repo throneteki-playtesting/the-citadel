@@ -1,5 +1,5 @@
 import { ButtonGroup, Button } from "@heroui/react";
-import { StatementAnswer } from "common/models/reviews";
+import { StatementAnswer, statementAnswerLabels } from "common/models/reviews";
 import StatementAnswerIcon from "../../components/statementAnswerIcon";
 import { useWizard } from "../../components/wizard/context";
 import { statementOptions } from "../../constants";
@@ -22,7 +22,7 @@ export default function StatementQuestion({
                             key={value}
                             color={answer === value ? "primary" : "default"}
                             variant="bordered"
-                            aria-label={value}
+                            aria-label={statementAnswerLabels[value]}
                             onPress={() => onValueChange(answer === value ? undefined : value)}
                         >
                             <StatementAnswerIcon answer={value} tooltip={false} />
