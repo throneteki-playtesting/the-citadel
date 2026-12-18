@@ -675,7 +675,7 @@ router.post(
             { context: { suggestion: cardSnapshot(suggestion.id, suggestion.card) } }
         );
 
-        res.status(StatusCodes.OK).json(suggestion);
+        res.status(StatusCodes.CREATED).json(suggestion);
     })
 );
 
@@ -758,7 +758,7 @@ router.post(
             context: { suggestion: cardSnapshot(suggestion.id, suggestion.card) }
         });
 
-        res.status(StatusCodes.OK).json(suggestion);
+        res.status(StatusCodes.CREATED).json(suggestion);
     })
 );
 
@@ -1267,8 +1267,8 @@ router.delete(
     validateRequest((principal, _req, res) => canDeleteSuggestion(principal, res.locals.suggestion as ICardSuggestion)),
     asyncHandler<{ id: string }, unknown, unknown, unknown>(async (req, res) => {
         const { id } = req.params;
-        const deleted = await deleteSuggestionAndLog(id);
-        res.status(StatusCodes.OK).json(deleted);
+        await deleteSuggestionAndLog(id);
+        res.sendStatus(StatusCodes.NO_CONTENT);
     })
 );
 
