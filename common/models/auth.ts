@@ -1,4 +1,5 @@
 import { IAuditable } from "./shared";
+import { ISODate } from "common/models/isoDate";
 import Permission from "./permissions";
 
 export interface RefreshToken {
@@ -6,9 +7,9 @@ export interface RefreshToken {
     sessionId: string;
     tokenHash: string;
     previousHash?: string;
-    consumedAt?: Date;
-    expiresAt: Date;
-    createdAt: Date;
+    consumedAt?: ISODate;
+    expiresAt: ISODate;
+    createdAt: ISODate;
 }
 
 export interface Anonymous extends IPrincipal {
@@ -46,13 +47,13 @@ export interface User extends IPrincipal {
     displayname: string;
     discordId: string;
     avatarUrl: string;
-    lastLogin?: Date;
+    lastLogin?: ISODate;
 }
 
 export interface Integration extends IAuditable, IPrincipal {
     tokenHash: string;
     name: string;
-    lastUsedAt?: Date;
+    lastUsedAt?: ISODate;
     enabled: boolean;
     ownerIds?: string[];
     internal?: boolean;
@@ -82,5 +83,5 @@ export interface ImpersonationInfo {
 export interface MeResponse extends User {
     impersonation?: ImpersonationInfo;
     // Lets the client refresh ahead of expiry rather than discovering it as a burst of 401s
-    accessTokenExpiresAt?: Date;
+    accessTokenExpiresAt?: ISODate;
 }

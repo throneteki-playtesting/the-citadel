@@ -2,6 +2,7 @@ import { SemanticVersion } from "common/utils";
 import { factions, type Faction, type Type as CardType } from "./cards";
 import type { ISlotOptions } from "./slots";
 import { IAuditable, ReleaseDate } from "./shared";
+import { ISODate } from "common/models/isoDate";
 
 export const types = ["cycle", "expansion"] as const;
 export const githubStatuses = ["open", "closed"] as const;
@@ -41,7 +42,7 @@ export interface IProject extends IAuditable {
         /** A draft project's planning forum - server-maintained */
         discord?: {
             forumUrl?: string;
-            lastSynced?: Date;
+            lastSynced?: ISODate;
         };
     };
 }
@@ -67,7 +68,7 @@ export interface IProjectRelease extends IAuditable {
         /** Release check announcement; messageUrl's presence means it has already been announced */
         discord?: {
             messageUrl?: string;
-            lastSynced?: Date;
+            lastSynced?: ISODate;
         };
         /** Data PR state for the release's own removal from the in-development pack file */
         github?: {
@@ -120,7 +121,7 @@ export type IProjectSave = IProject & { slotCounts?: SlotCounts; slotOrder?: Fac
 export interface IPoolMark {
     /** Discord id of whoever marked it */
     user: string;
-    added: Date;
+    added: ISODate;
 }
 
 /** A suggestion set aside in a draft project, to be drawn on for its slots - it stays pooled once placed. Everyone
@@ -207,9 +208,9 @@ export function projectTemplateOf(project: Pick<IProject, "type" | "template">):
 
 export interface GithubPRMeta {
     status?: (typeof githubStatuses)[number];
-    mergedAt?: Date;
+    mergedAt?: ISODate;
     pullRequestUrl?: string;
-    lastSynced?: Date;
+    lastSynced?: ISODate;
 }
 
 export const playtestingUpdateStates = ["pending", "partial", "playable"] as const;
@@ -228,7 +229,7 @@ export interface IPlaytestingUpdate extends IAuditable {
         /** Strictly only tracks the design & playtesting announcement, not the operations webhook post */
         discord?: {
             messageUrl?: string;
-            lastSynced?: Date;
+            lastSynced?: ISODate;
         };
     };
 }
