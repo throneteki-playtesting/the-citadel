@@ -1,5 +1,5 @@
 import { IPlaytestCard } from "common/models/cards";
-import { IPlaytestReview, StatementQuestions } from "common/models/reviews";
+import { IPlaytestReview, statementAnswerLabels, StatementQuestions } from "common/models/reviews";
 import {
     Guild,
     ForumChannel,
@@ -13,7 +13,7 @@ import {
 } from "discord.js";
 import {
     colors,
-    labelEmojis,
+    statementAnswerEmojis,
     extractFromURL,
     EMBED_DESCRIPTION_MAX,
     EMBED_FIELD_MAX,
@@ -25,7 +25,7 @@ import {
 } from "../utils";
 import { toDiscord } from "common/richText/toDiscord";
 import { chunkHtml } from "common/richText/truncate";
-import { capitalize, merge } from "lodash-es";
+import { merge } from "lodash-es";
 import { dataService, discordService, logger } from "@/services";
 import { factionNames, isPreview, parseCardCode } from "common/utils";
 import { createSyncEmitter } from "@/services/sseService";
@@ -368,7 +368,7 @@ async function createReviewEmbeds(review: IPlaytestReview, user: User) {
                 value: Object.entries(review.statements)
                     .map(
                         ([statement, answer]) =>
-                            `- **${StatementQuestions[statement]}:** _${capitalize(answer)}_ ${labelEmojis[answer]}`
+                            `- **${StatementQuestions[statement]}:** _${statementAnswerLabels[answer]}_ ${statementAnswerEmojis[answer]}`
                     )
                     .join("\n"),
                 inline: false

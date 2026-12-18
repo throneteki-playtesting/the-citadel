@@ -6,7 +6,7 @@ import classNames from "classnames";
 import { useGetReleaseCheckSummaryQuery } from "../api";
 import { TouchTooltip } from "./touchTooltip";
 import { BaseElementProps } from "../types";
-import { averageStatementAnswer, StatementAnswer, statementAnswers } from "common/models/reviews";
+import { averageStatementAnswer, StatementAnswer } from "common/models/reviews";
 import { IReleasableAnswer } from "common/models/slots";
 import { SemanticVersion } from "common/utils";
 import { stackedAvatarClasses } from "../constants";
@@ -23,27 +23,27 @@ const STATUS_ROW_CLASSES = "flex flex-col items-start gap-1 sm:flex-row sm:items
 
 // Playtester sentiment reads as a verdict rather than a tally, so the average gets a sentence, not a count
 const RELEASABLE_SUMMARIES: Record<StatementAnswer, ReactNode> = {
-    "strongly disagree": (
+    1: (
         <>
             Playtesters <b>strongly disagree</b> it's releasable
         </>
     ),
-    "somewhat disagree": (
+    2: (
         <>
             Playtesters <b>somewhat disagree</b> it's releasable
         </>
     ),
-    "neither agree nor disagree": (
+    3: (
         <>
             Playtesters are <b>undecided</b> on releasing it
         </>
     ),
-    "somewhat agree": (
+    4: (
         <>
             Playtesters <b>somewhat agree</b> it's releasable
         </>
     ),
-    "strongly agree": (
+    5: (
         <>
             Playtesters <b>strongly agree</b> it's releasable
         </>
@@ -85,9 +85,7 @@ export default function ReleaseCheckTally({
 
     // Empty unless the latest version has been reviewed at all - nothing is shown in its place. Most
     // negative answers lead, so the strongest objection always survives the avatar group's cutoff
-    const answers = [...data.releasable].sort(
-        (a, b) => statementAnswers.indexOf(a.answer) - statementAnswers.indexOf(b.answer)
-    );
+    const answers = [...data.releasable].sort((a, b) => a.answer - b.answer);
     const average = averageStatementAnswer(answers.map((entry) => entry.answer));
     // Stale checks answered a version that no longer exists, so they're excluded from the total too
     const answered = data.ready + data.notReady;

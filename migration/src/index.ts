@@ -24,6 +24,7 @@ import { migration as slotRefinementMigration } from "./migrations/013_slotRefin
 import { migration as suggestionsReworkMigration } from "./migrations/014_suggestionsRework";
 import { migration as standardTemplateMigration } from "./migrations/015_standardTemplate";
 import { migration as poolMarksMigration } from "./migrations/016_poolMarks";
+import { migration as reviewAnswerNumbersMigration } from "./migrations/017_reviewAnswerNumbers";
 
 const ALL_MIGRATIONS: Migration[] = [
     projectsMigration,
@@ -41,7 +42,8 @@ const ALL_MIGRATIONS: Migration[] = [
     slotRefinementMigration,
     suggestionsReworkMigration,
     standardTemplateMigration,
-    poolMarksMigration
+    poolMarksMigration,
+    reviewAnswerNumbersMigration
 ];
 
 const args = process.argv.slice(2);

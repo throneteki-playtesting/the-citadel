@@ -687,9 +687,9 @@ export const statementOptions: {
     value: StatementAnswer;
     color: "danger" | "warning" | "default" | "secondary" | "success";
 }[] = [
-    { value: "strongly disagree", color: "danger" },
-    { value: "somewhat disagree", color: "warning" },
-    { value: "neither agree nor disagree", color: "default" },
-    { value: "somewhat agree", color: "secondary" },
-    { value: "strongly agree", color: "success" }
+    { value: 1, color: "danger" },
+    { value: 2, color: "warning" },
+    { value: 3, color: "default" },
+    { value: 4, color: "secondary" },
+    { value: 5, color: "success" }
 ];
