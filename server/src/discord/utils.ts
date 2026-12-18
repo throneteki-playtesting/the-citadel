@@ -2,6 +2,7 @@ import { ColorResolvable, RateLimitError, ThreadChannel } from "discord.js";
 import * as discordEmojis from "discord-emoji";
 import { dataService, logger } from "@/services";
 import { ReactionType } from "common/models/cards";
+import { StatementAnswer } from "common/models/reviews";
 import { compact } from "lodash-es";
 import { SyncEmitter } from "@/services/sseService";
 import { SyncDataMap, SyncType } from "@/types";
@@ -41,13 +42,16 @@ export const labelEmojis = {
     refinement: ":gem:",
     bugfixed: ":wrench:",
     other: ":eight_spoked_asterisk:",
-    "strongly agree": ":thumbsup::thumbsup:",
-    "somewhat agree": ":thumbsup:",
-    "neither agree nor disagree": ":fist:",
-    "somewhat disagree": ":thumbsdown:",
-    "strongly disagree": ":thumbsdown::thumbsdown:",
     white_check_mark: "\u2705"
 } as { [emoji: string]: string };
+
+export const statementAnswerEmojis: Record<StatementAnswer, string> = {
+    5: ":thumbsup::thumbsup:",
+    4: ":thumbsup:",
+    3: ":fist:",
+    2: ":thumbsdown:",
+    1: ":thumbsdown::thumbsdown:"
+};
 
 // Emoji by name, for what has no room for a shortcode - eg. a channel's name
 export const unicodeEmojis: { [name: string]: string } = Object.assign(
