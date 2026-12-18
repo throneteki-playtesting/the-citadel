@@ -374,7 +374,7 @@ router.patch(
         // Preventing changes which require specific endpoints & conditions to handle them
         if (statuses?.design?.checks !== undefined && !isEqual(statuses.design.checks, slot.statuses.design.checks)) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 "Design checks cannot be submitted this way"
             );
@@ -384,14 +384,14 @@ router.patch(
             !isEqual(statuses.design.inquiries, slot.statuses.design.inquiries)
         ) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 "Refinement inquiries cannot be submitted this way"
             );
         }
         if (faq !== undefined && !isEqual(faq, slot.faq)) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 "FAQ notes cannot be submitted this way"
             );
@@ -409,7 +409,7 @@ router.patch(
             if (blocker) {
                 if (!hasPermission(getContext().principal, Permission.APPROVE_CARD_DESIGN)) {
                     throw new ApiErrorResponse(
-                        StatusCodes.NOT_ACCEPTABLE,
+                        StatusCodes.CONFLICT,
                         "Invalid Data",
                         `Design cannot be completed yet - ${blocker}`
                     );
@@ -428,7 +428,7 @@ router.patch(
             !isEqual(statuses.design.finalApproval, slot.statuses.design.finalApproval)
         ) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 "Final approval cannot be submitted this way"
             );
@@ -438,7 +438,7 @@ router.patch(
             designPhase[statuses.design.status] !== designPhase[slot.statuses.design.status]
         ) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 "This sort of status change cannot be submitted this way"
             );
@@ -446,7 +446,7 @@ router.patch(
         // The artwork lane has its own endpoint & permission - see PATCH /:slot/artwork
         if (statuses?.artwork !== undefined) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 "Artwork cannot be updated this way"
             );
@@ -465,7 +465,7 @@ router.patch(
             !(mergedStatuses.design.status === "complete" && mergedStatuses.artwork.status === "complete")
         ) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 mergedStatuses.production !== slot.statuses.production
                     ? "Production can only begin once design and artwork are both complete"
@@ -534,7 +534,7 @@ router.put(
             const project = res.locals.project as IProject;
             if (!project.draft) {
                 throw new ApiErrorResponse(
-                    StatusCodes.NOT_ACCEPTABLE,
+                    StatusCodes.CONFLICT,
                     "Invalid Project",
                     "Options are only ordered while a project is in draft"
                 );
@@ -586,7 +586,7 @@ router.patch(
         // Mirrors the generic PATCH /:slot invariant - a card file downstream of this can't be reopened
         if (slot.statuses.production !== "waiting") {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 "Artwork is locked while production is underway - revert production to Waiting before changing it"
             );
@@ -599,7 +599,7 @@ router.patch(
             const artists = await dataService.artists.read();
             const blocker = artworkBlocker(mergedArtwork, mergedArtwork.status, artists);
             if (blocker) {
-                throw new ApiErrorResponse(StatusCodes.NOT_ACCEPTABLE, "Invalid Data", blocker);
+                throw new ApiErrorResponse(StatusCodes.CONFLICT, "Invalid Data", blocker);
             }
         }
 
@@ -644,7 +644,7 @@ router.patch(
         const targetPhase = designPhase[status];
         if (currentPhase === targetPhase) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 "Design is already at this stage of approval - this sort of status change cannot be submitted this way"
             );
@@ -655,7 +655,7 @@ router.patch(
         // Same invariant PATCH /:slot enforces - reopening design would strand an already-composited card file
         if (!isFinalising && slot.statuses.production !== "waiting") {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 "Design cannot be reopened while production is underway - revert production to Waiting first"
             );
@@ -724,7 +724,7 @@ router.patch(
         const closedBy = checksClosedBy(slot.statuses.design.status, release?.status);
         if (closedBy) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 closedBy === "design"
                     ? "This card's design has been locked in, so its release checks are closed"
@@ -739,7 +739,7 @@ router.patch(
         });
         if (!latestCard) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 `Slot #${slotNumber} does not have a card to check yet`
             );
@@ -891,7 +891,7 @@ router.post(
         const version = await readFinalVersion(project, slot);
         if (!version) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 `Slot #${slotNumber} does not have a card to raise an inquiry against yet`
             );
@@ -936,7 +936,7 @@ router.post(
             { context: { project: projectSnapshot(project) } }
         );
 
-        res.status(StatusCodes.OK).json(toRefinementDetail(checked, version, canReadFaq()));
+        res.status(StatusCodes.CREATED).json(toRefinementDetail(checked, version, canReadFaq()));
     })
 );
 
@@ -974,7 +974,7 @@ router.put(
         // Rewording an inquiry after the event would leave a resolution answering something nobody raised
         if (!isInquiryOpen(entry)) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 `Inquiry #${inquiryNumber} must be reopened before it can be edited`
             );
@@ -1036,7 +1036,7 @@ router.delete(
         // to be reopened first - deleting one is for a mistake, and a mistake is not something resolved
         if (!isInquiryOpen(entry)) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 `Inquiry #${inquiryNumber} must be reopened before it can be deleted`
             );
@@ -1083,7 +1083,7 @@ router.patch(
         const entry = requireInquiry(slot, inquiryNumber);
         if (!isInquiryOpen(entry)) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 `Inquiry #${inquiryNumber} has already been resolved`
             );
@@ -1134,7 +1134,7 @@ router.delete(
         const entry = requireInquiry(slot, inquiryNumber);
         if (isInquiryOpen(entry)) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 `Inquiry #${inquiryNumber} is already open`
             );
@@ -1180,7 +1180,7 @@ router.put(
             const entry = requireInquiry(slot, inquiryNumber);
             if (!isInquiryOpen(entry)) {
                 throw new ApiErrorResponse(
-                    StatusCodes.NOT_ACCEPTABLE,
+                    StatusCodes.CONFLICT,
                     "Invalid Data",
                     `Inquiry #${inquiryNumber} has already been resolved`
                 );
@@ -1223,7 +1223,7 @@ router.delete(
         const entry = requireInquiry(slot, inquiryNumber);
         if (!isInquiryOpen(entry) || !entry.noChange) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 `Inquiry #${inquiryNumber} is not open and marked as no change`
             );
@@ -1266,7 +1266,7 @@ router.post(
         const [card] = await dataService.cards.read({ project: project.number, number: slotNumber, latest: true });
         if (!card) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 `Slot #${slotNumber} does not have a card to discuss yet`
             );
@@ -1318,7 +1318,7 @@ router.post(
         const slot = await requireSlot(project.number, req.params.slot);
         if (!project.draft) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Slot",
                 "A discussion can only be opened for a slot of a project in draft"
             );
@@ -1356,7 +1356,7 @@ async function readRevealSlot(project: IProject, slotNumber: number) {
     const slot = await requireSlot(project.number, slotNumber);
     if (!project.draft) {
         throw new ApiErrorResponse(
-            StatusCodes.NOT_ACCEPTABLE,
+            StatusCodes.CONFLICT,
             "Invalid Slot",
             "A card can only be revealed from an open slot of a project in draft"
         );
@@ -1368,7 +1368,7 @@ async function readRevealSlot(project: IProject, slotNumber: number) {
 }
 
 function notAllowed(message: string) {
-    return new ApiErrorResponse(StatusCodes.NOT_ACCEPTABLE, "Invalid Slot", message);
+    return new ApiErrorResponse(StatusCodes.CONFLICT, "Invalid Slot", message);
 }
 
 // Carries on with the work on a slot's preview after the request is answered, reporting it as it goes
@@ -1504,7 +1504,7 @@ router.patch(
         const version = await readFinalVersion(project, slot);
         if (!version) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 `Slot #${slotNumber} does not have a card to check yet`
             );
@@ -1547,7 +1547,7 @@ router.delete(
         // leave the card claiming nobody has read it while your own questions sit on it
         if (slot.statuses.design.inquiries.some((entry) => entry.createdBy === principal.id)) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 "Your check cannot be withdrawn while you have inquiries on this card"
             );
@@ -1626,7 +1626,7 @@ router.patch(
 
             if (slot.release?.released) {
                 throw new ApiErrorResponse(
-                    StatusCodes.NOT_ACCEPTABLE,
+                    StatusCodes.CONFLICT,
                     "Invalid Release",
                     `Release "${slot.release.code}" has already been released and cannot be modified`
                 );
@@ -1636,7 +1636,7 @@ router.patch(
                 const currentRelease = project.releases.find((r) => r.code === slot.release.code);
                 if (currentRelease && areReleaseChecksClosed(currentRelease.status)) {
                     throw new ApiErrorResponse(
-                        StatusCodes.NOT_ACCEPTABLE,
+                        StatusCodes.CONFLICT,
                         "Invalid Release",
                         `Release "${currentRelease.code}" has been approved and its placements can no longer be modified`
                     );
@@ -1649,7 +1649,7 @@ router.patch(
             if (code === null) {
                 if (project.type === "expansion") {
                     throw new ApiErrorResponse(
-                        StatusCodes.NOT_ACCEPTABLE,
+                        StatusCodes.CONFLICT,
                         "Invalid Project",
                         "Expansion cards cannot be removed from the release - expansions have no development pool"
                     );
@@ -1666,14 +1666,14 @@ router.patch(
                 }
                 if (targetRelease.releasedDate) {
                     throw new ApiErrorResponse(
-                        StatusCodes.NOT_ACCEPTABLE,
+                        StatusCodes.CONFLICT,
                         "Invalid Release",
                         `Release "${code}" has already been released and cannot be modified`
                     );
                 }
                 if (areReleaseChecksClosed(targetRelease.status)) {
                     throw new ApiErrorResponse(
-                        StatusCodes.NOT_ACCEPTABLE,
+                        StatusCodes.CONFLICT,
                         "Invalid Release",
                         `Release "${code}" has been approved and its placements can no longer be modified`
                     );

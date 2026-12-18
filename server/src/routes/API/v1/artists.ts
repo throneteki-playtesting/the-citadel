@@ -78,7 +78,7 @@ router.post(
 
             await logActivity(LogCategory.ARTIST, "artist.created", `<principal> added ${created.name} to the artists`);
 
-            res.status(StatusCodes.OK).json(created);
+            res.status(StatusCodes.CREATED).json(created);
         }
     )
 );
@@ -128,19 +128,19 @@ router.delete(
         const editing = project !== undefined && number !== undefined ? { project, number } : undefined;
         if (await isCreditedElsewhere(id, editing)) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 `${artist.name} is still credited on one or more artworks - clear those first`
             );
         }
 
-        const [deleted] = await dataService.artists.destroy({ id });
+        await dataService.artists.destroy({ id });
 
         await logActivity(LogCategory.ARTIST, "artist.deleted", `<principal> removed the artist ${artist.name}`, {
             severity: "warn"
         });
 
-        res.status(StatusCodes.OK).json(deleted);
+        res.sendStatus(StatusCodes.NO_CONTENT);
     })
 );
 

@@ -32,7 +32,7 @@ const CodeParams = {
 function assertNotLocked(release: IProjectRelease | undefined, updated?: Pick<IProjectRelease, "code" | "name">) {
     if (release?.releasedDate) {
         throw new ApiErrorResponse(
-            StatusCodes.NOT_ACCEPTABLE,
+            StatusCodes.CONFLICT,
             "Invalid Release",
             `Release "${release.code}" has already been released and cannot be modified`
         );
@@ -44,7 +44,7 @@ function assertNotLocked(release: IProjectRelease | undefined, updated?: Pick<IP
     const isLocked = releaseStatuses.indexOf(release.status) >= releaseStatuses.indexOf("confirming");
     if (isLocked && (updated.code !== release.code || updated.name !== release.name)) {
         throw new ApiErrorResponse(
-            StatusCodes.NOT_ACCEPTABLE,
+            StatusCodes.CONFLICT,
             "Invalid Release",
             `Release "${release.code}" is currently in status "${release.status}", and cannot have its code or name modified`
         );
@@ -54,7 +54,7 @@ function assertNotLocked(release: IProjectRelease | undefined, updated?: Pick<IP
 function assertNotExpansion(project: IProject, action: string) {
     if (project.type === "expansion") {
         throw new ApiErrorResponse(
-            StatusCodes.NOT_ACCEPTABLE,
+            StatusCodes.CONFLICT,
             "Invalid Project",
             `Expansion projects have a single fixed release which cannot be ${action}`
         );
@@ -118,7 +118,7 @@ router.post(
             { context: { project: projectSnapshot(project) } }
         );
 
-        res.status(StatusCodes.OK).json(updated);
+        res.status(StatusCodes.CREATED).json(updated);
     })
 );
 
@@ -225,7 +225,7 @@ router.put(
             const laterPublished = project.releases.find((r) => r.number > existing.number && !!r.releasedDate);
             if (laterPublished) {
                 throw new ApiErrorResponse(
-                    StatusCodes.NOT_ACCEPTABLE,
+                    StatusCodes.CONFLICT,
                     "Invalid Release",
                     `Cannot change capacity - release "${laterPublished.code}" is already released and its derived numbers would shift`
                 );
@@ -342,7 +342,7 @@ router.post(
             const earlierUnreleased = project.releases.find((r) => r.number < release.number && !r.releasedDate);
             if (earlierUnreleased) {
                 throw new ApiErrorResponse(
-                    StatusCodes.NOT_ACCEPTABLE,
+                    StatusCodes.CONFLICT,
                     "Invalid Release",
                     `Release "${earlierUnreleased.code}" must be published first - releases can only be published in sequence`
                 );
@@ -355,7 +355,7 @@ router.post(
             );
             if (missing.length > 0) {
                 throw new ApiErrorResponse(
-                    StatusCodes.NOT_ACCEPTABLE,
+                    StatusCodes.CONFLICT,
                     "Invalid Release",
                     `Release "${code}" is missing cards for position(s): ${missing.join(", ")}`
                 );
@@ -430,7 +430,7 @@ router.post(
                 );
             }
             if (errorParts.length > 0) {
-                throw new ApiErrorResponse(StatusCodes.NOT_ACCEPTABLE, "Invalid Release", errorParts.join("; "));
+                throw new ApiErrorResponse(StatusCodes.CONFLICT, "Invalid Release", errorParts.join("; "));
             }
 
             const { principal } = getContext();

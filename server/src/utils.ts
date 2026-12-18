@@ -58,7 +58,7 @@ export async function withoutDraftProjectCards(cards: IPlaytestCard[]) {
 export function assertSyncableProject(project: IProject) {
     if (project.draft) {
         throw new ApiErrorResponse(
-            StatusCodes.NOT_ACCEPTABLE,
+            StatusCodes.CONFLICT,
             "Draft Project",
             "Cards in a draft project are not synced until the project is initialised"
         );

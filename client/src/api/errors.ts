@@ -10,7 +10,6 @@ export type ErrorKind =
     | "permission"
     | "impersonationReadOnly"
     | "notFound"
-    | "businessRule"
     | "conflict"
     | "unknown";
 
@@ -34,8 +33,6 @@ function getErrorKind(status: number, error?: string): ErrorKind {
             return "permission";
         case StatusCodes.NOT_FOUND:
             return "notFound";
-        case StatusCodes.NOT_ACCEPTABLE:
-            return "businessRule";
         case StatusCodes.CONFLICT:
             return "conflict";
         default:
@@ -103,8 +100,7 @@ const ToastErrorMapping: Record<ErrorKind, (normalized: NormalizedError) => { ti
         description: "You're viewing as another role or user — exit impersonation to make changes"
     }),
     notFound: (normalized) => ({ title: "Not Found", description: normalized.message }),
-    businessRule: (normalized) => ({ title: "Action Not Allowed", description: normalized.message }),
-    conflict: (normalized) => ({ title: "Already Exists", description: normalized.message }),
+    conflict: (normalized) => ({ title: "Action Not Allowed", description: normalized.message }),
     unknown: () => ({ title: "Failed to Save", description: "An unknown error has occurred" })
 };
 

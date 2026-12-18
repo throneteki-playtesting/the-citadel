@@ -94,7 +94,7 @@ router.post(
 
         if (!project.active) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Project",
                 "Cannot create playtesting update for inactive projects"
             );
@@ -116,7 +116,7 @@ router.post(
 
         if (missing.length > 0) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Card Changes",
                 `Some card changes do not exist as draft cards: ${missing.join(", ")}`
             );
@@ -154,7 +154,7 @@ router.post(
 
         await notifyStaleChecks(project, newCards);
 
-        res.status(StatusCodes.OK).json({ playtestingUpdate, project, cards: newCards });
+        res.status(StatusCodes.CREATED).json({ playtestingUpdate, project, cards: newCards });
     })
 );
 

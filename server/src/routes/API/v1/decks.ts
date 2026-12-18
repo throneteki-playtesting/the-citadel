@@ -66,7 +66,7 @@ router.post(
                 "ThronesDB deck does not exist or is not public"
             );
         }
-        res.status(StatusCodes.OK).json(deck);
+        res.status(StatusCodes.CREATED).json(deck);
     })
 );
 
