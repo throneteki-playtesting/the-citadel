@@ -60,7 +60,11 @@ export default function LegacyThreadMatches({ suggestion, className }: LegacyThr
                                         description={
                                             <>
                                                 Started{" "}
-                                                <Timestamp date={new Date(thread.createdAt)} variant="long" inline />
+                                                <Timestamp
+                                                    date={new Date(thread.createdAt).toISOString()}
+                                                    variant="long"
+                                                    inline
+                                                />
                                             </>
                                         }
                                     >

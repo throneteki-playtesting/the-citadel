@@ -1,6 +1,7 @@
 import { gt } from "semver";
 import { SemanticVersion } from "../utils";
 import { IAuditable } from "./shared";
+import { ISODate } from "common/models/isoDate";
 
 // One scale rather than a kind/severity pair - the first two assert that nothing is wrong yet, which is
 // the whole point of raising them, and splitting that across two fields would make every raise ask twice
@@ -32,7 +33,7 @@ export const INQUIRY_SUMMARY_MAX = 60;
 /** Why an inquiry was closed. `by` may differ from whoever raised it, which is why a note is asked for */
 export interface IInquiryResolution {
     by: string;
-    at: Date;
+    at: ISODate;
     /** Rich text. Absent only where a card update had already claimed the fix, which is the record instead */
     note?: string;
 }
@@ -40,7 +41,7 @@ export interface IInquiryResolution {
 /** A decision that the card stays as it is - the counterpart to `addressedIn`, and likewise not a close */
 export interface IInquiryNoChange {
     by: string;
-    at: Date;
+    at: ISODate;
     /** Rich text */
     note: string;
 }
@@ -67,7 +68,7 @@ export interface IRefinementInquiry extends IAuditable {
             messageUrl?: string;
             /** Who opened the thread - not necessarily whoever raised the inquiry */
             startedBy?: string;
-            lastSynced?: Date;
+            lastSynced?: ISODate;
         };
     };
 }

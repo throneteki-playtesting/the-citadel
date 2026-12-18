@@ -1,6 +1,7 @@
 import { DeckLink, DecklistLink } from "common/types";
 import { SemanticVersion } from "../utils";
 import { IAuditable } from "./shared";
+import { ISODate } from "common/models/isoDate";
 
 export const statementAnswers = [
     "strongly disagree",
@@ -57,7 +58,7 @@ export interface IPlaytestReview extends IAuditable {
     _metadata?: {
         discord?: {
             messageUrl?: string;
-            lastSynced?: Date;
+            lastSynced?: ISODate;
         };
     };
     additional?: string;

@@ -83,9 +83,6 @@ export function distinct<T>(values: T[]) {
 // Strips blanks (empty string/array/object, false, null) so a draft that only re-set a field back
 // to blank compares equal to one that never touched it at all.
 export function pruneEmpty(value: unknown): unknown {
-    if (value instanceof Date) {
-        return value.toISOString();
-    }
     if (Array.isArray(value)) {
         const items = value.map(pruneEmpty);
         return items.length > 0 ? items : undefined;
@@ -266,10 +263,11 @@ export function resolveDeckCardVersions(
                 !card.draft &&
                 card.project === parsed.project &&
                 card.number === parsed.number &&
-                card.updated.getTime() <= deckUpdatedTime
+                new Date(card.updated).getTime() <= deckUpdatedTime
         );
         const latest = candidates.reduce<Cards.IPlaytestCard | undefined>(
-            (best, card) => (!best || card.updated.getTime() > best.updated.getTime() ? card : best),
+            (best, card) =>
+                !best || new Date(card.updated).getTime() > new Date(best.updated).getTime() ? card : best,
             undefined
         );
         if (latest && !latest.released) {
