@@ -330,12 +330,12 @@ const api = createApi({
             },
             invalidatesTags: (result) => generateFor(result, "integration")
         }),
-        deleteIntegration: builder.mutation<SafeIntegration, { id: string }>({
+        deleteIntegration: builder.mutation<void, { id: string }>({
             query: (options) => {
                 const url = buildUrl(`integrations/${options.id}`);
                 return { url, method: "DELETE" };
             },
-            invalidatesTags: (result) => generateFor(result, "integration")
+            invalidatesTags: (_result, _error, args) => generateFor(args, "integration")
         }),
         recycleIntegrationToken: builder.mutation<{ token: string; integration: SafeIntegration }, { id: string }>({
             query: (options) => {
@@ -392,15 +392,15 @@ const api = createApi({
                 { type: "slot" as const, id: `${project}|${number}` }
             ]
         }),
-        deleteDraft: builder.mutation<IPlaytestCard, IPlaytestCard>({
+        deleteDraft: builder.mutation<void, IPlaytestCard>({
             query: (card) => {
                 const url = buildUrl(`cards/${card.project}/${card.number}/draft/${card.version}`);
                 return { url, method: "DELETE" };
             },
             // The slot goes with it: deleting a draft takes back every inquiry claim that version made,
             // so a refinement view still holding the old one would show a fix by a card that is gone
-            invalidatesTags: (result, _error, card) => [
-                ...generateFor(result, "card"),
+            invalidatesTags: (_result, _error, card) => [
+                ...generateFor(card, "card"),
                 { type: "slot" as const, id: `${card.project}|${card.number}` }
             ]
         }),
@@ -519,12 +519,12 @@ const api = createApi({
             },
             invalidatesTags: (result) => generateFor(result, "suggestion")
         }),
-        deleteSuggestion: builder.mutation<ICardSuggestion, { id: string }>({
+        deleteSuggestion: builder.mutation<void, { id: string }>({
             query: (options) => {
                 const url = buildUrl(`suggestions/${options.id}`);
                 return { url, method: "DELETE" };
             },
-            invalidatesTags: (result) => generateFor(result, "suggestion")
+            invalidatesTags: (_result, _error, args) => generateFor(args, "suggestion")
         }),
         // `discordId` is only used client-side, to patch the right key of the cached reactions map
         // optimistically - the server derives it from the authenticated principal, never the body.
@@ -762,12 +762,12 @@ const api = createApi({
                 { type: "pool", id: `LIST|${project}` }
             ]
         }),
-        deleteProject: builder.mutation<IProject, { number: number }>({
+        deleteProject: builder.mutation<void, { number: number }>({
             query: (options) => {
                 const url = buildUrl(`projects/${options.number}`);
                 return { url, method: "DELETE" };
             },
-            invalidatesTags: (result) => generateFor(result, "project")
+            invalidatesTags: (_result, _error, args) => generateFor(args, "project")
         }),
         archiveProject: builder.mutation<IProject, { number: number }>({
             query: (options) => {
@@ -802,12 +802,12 @@ const api = createApi({
             invalidatesTags: (result) => generateFor(result, "artist")
         }),
         // `editing` names the card being worked on, whose own credit doesn't count against the removal
-        deleteArtist: builder.mutation<IArtist, { id: string; editing?: ISlotRef }>({
+        deleteArtist: builder.mutation<void, { id: string; editing?: ISlotRef }>({
             query: ({ id, editing }) => {
                 const url = buildUrl(`artists/${id}`, editing);
                 return { url, method: "DELETE" };
             },
-            invalidatesTags: (result) => generateFor(result, "artist")
+            invalidatesTags: (_result, _error, args) => generateFor(args, "artist")
         }),
         // One document per SettingsType, tag keyed directly by type. `includeUsage` is opt-in (only the
         // settings modal's delete-guard needs it), keeping a separate cache entry for label-only callers.
@@ -1368,7 +1368,7 @@ const api = createApi({
             invalidatesTags: (result) => [...generateFor(result, "review"), { type: "deck", id: "LIST" }]
         }),
         deleteReview: builder.mutation<
-            IPlaytestReview,
+            void,
             { project: number; number: number; version: SemanticVersion; reviewer: string }
         >({
             query: (options) => {
@@ -1377,7 +1377,7 @@ const api = createApi({
                 );
                 return { url, method: "DELETE" };
             },
-            invalidatesTags: (result) => generateFor(result, "review")
+            invalidatesTags: (_result, _error, args) => generateFor(args, "review")
         }),
         // Decks API
         getDecks: builder.query<IGetResponse<IDeck>, { filter?: SingleOrArray<DeepPartial<IPlaytestCard>> } | void>({

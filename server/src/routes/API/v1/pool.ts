@@ -25,7 +25,7 @@ function currentUser() {
 function assertDraft(project: IProject) {
     if (!project.draft) {
         throw new ApiErrorResponse(
-            StatusCodes.NOT_ACCEPTABLE,
+            StatusCodes.CONFLICT,
             "Invalid Project",
             "Suggestions are only pooled while a project is in draft"
         );
