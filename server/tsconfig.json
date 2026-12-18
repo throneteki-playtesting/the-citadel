@@ -12,6 +12,7 @@
         "forceConsistentCasingInFileNames": true,
         "paths": {
             "@/*": ["./src/*"],
+            "common/models/isoDate": ["./src/isoDate.ts"],
             "common/*": ["../common/*"],
             "gas/*": ["../googleAppScript/src/*"]
         },

@@ -1,4 +1,5 @@
 import { IAuditable } from "./shared";
+import { ISODate } from "common/models/isoDate";
 
 export const artworkStatuses = ["pending", "acquiring", "confirming", "complete"] as const;
 export const artworkTypes = ["sourced", "commissioned", "ai"] as const;
@@ -71,7 +72,7 @@ export interface IArtworkCost {
 
 export interface ICommissionedArtwork {
     artist?: string;
-    estimatedCompletion?: Date;
+    estimatedCompletion?: ISODate;
     /** Free text, since it is often several people or someone outside the server. Empty means GOT funded */
     paidBy?: string;
     cost?: IArtworkCost;

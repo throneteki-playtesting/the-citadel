@@ -1,12 +1,13 @@
 import { isEqual, omit } from "lodash-es";
+import { ISODate } from "common/models/isoDate";
 
 export type ReleaseDate = `${number}-${number}-${number}`;
 
 export type UUID = `${string}-${string}-${string}-${string}-${string}`;
 
 export interface IAuditable {
-    created: Date;
-    updated: Date;
+    created: ISODate;
+    updated: ISODate;
     createdBy: string;
     updatedBy: string;
     _metadata?: Record<string, unknown>;

@@ -4,6 +4,7 @@ import type { SlotCondition } from "./slotConditions";
 import { areReleaseChecksClosed, ProjectTemplate, ReleaseStatus } from "./projects";
 import { StatementAnswer } from "./reviews";
 import { hasSameContent, IAuditable } from "./shared";
+import { ISODate } from "common/models/isoDate";
 import { IArtworkProgress } from "./artwork";
 import { isCheckStale, IRefinementCheck, IRefinementInquiry } from "./refinement";
 import { pruneEmpty, SemanticVersion } from "../utils";
@@ -49,7 +50,7 @@ export interface IReleaseCheck extends IAuditable {
         /** The verdict mirrored into the card's forum thread; cleared when re-checked against a new version */
         discord?: {
             messageUrl?: string;
-            lastSynced?: Date;
+            lastSynced?: ISODate;
         };
     };
 }
@@ -102,7 +103,7 @@ export interface IDesignProgress {
     /** Points raised against this card during refinement, numbered from 1 in creation order */
     inquiries: IRefinementInquiry[];
     /** Set/cleared only by the privileged PATCH /:slot/design/status endpoint */
-    finalApproval?: { by: string; at: Date };
+    finalApproval?: { by: string; at: ISODate };
 }
 
 /** Release-check tally for a slot, measured against everyone holding SUBMIT_RELEASE_CHECK */
@@ -221,7 +222,7 @@ export interface ISlot extends IAuditable {
             messageUrl?: string;
             /** Discord id of who opened it by hand - absent when it opened itself as a card arrived */
             startedBy?: string;
-            lastSynced?: Date;
+            lastSynced?: ISODate;
         };
         /** What has been revealed to the design team from this slot - changed only by revealing, updating or withdrawing */
         preview?: IPlaytestCard;

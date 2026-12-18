@@ -1,6 +1,7 @@
 import { SemanticVersion } from "../utils";
 import * as Projects from "./projects";
 import { IAuditable } from "./shared";
+import { ISODate } from "common/models/isoDate";
 
 export const factions = [
     "baratheon",
@@ -97,12 +98,12 @@ export interface IPlaytestCard extends ICard, IAuditable {
         github?: {
             status?: (typeof githubStatuses)[number];
             issueUrl?: string;
-            closedAt?: Date;
-            lastSynced?: Date;
+            closedAt?: ISODate;
+            lastSynced?: ISODate;
         };
         discord?: {
             messageUrl?: string;
-            lastSynced?: Date;
+            lastSynced?: ISODate;
             /** A draft project's preview thread once closed - reopened if revealed again, or handed on to the initial card's */
             previewUrl?: string;
         };
@@ -243,7 +244,7 @@ export interface IArchivedInfo {
     details?: string;
     /** set when reason is "usedInProject" */
     project?: { code: string; number: number };
-    archivedAt: Date;
+    archivedAt: ISODate;
     /** undefined for the system archive at project-initialise time */
     archivedBy?: string;
 }
@@ -254,7 +255,7 @@ export interface ICardSuggestion extends IAuditable {
     _metadata?: {
         discord?: {
             messageUrl?: string;
-            lastSynced?: Date;
+            lastSynced?: ISODate;
             /** shallow snapshot of watched fields as of the last sync, for the "what changed" edit message */
             lastSyncedSnapshot?: Record<string, unknown>;
             /** the forum thread this suggestion was migrated from, before the Citadel managed its thread */
@@ -262,9 +263,9 @@ export interface ICardSuggestion extends IAuditable {
         };
         /** Never client-writable - lives under `_metadata` so reacting/approving never bumps `updated` */
         engagement?: {
-            reactions: Record<string, { type: ReactionType; reactedAt: Date }>;
+            reactions: Record<string, { type: ReactionType; reactedAt: ISODate }>;
             approvedBy?: string;
-            approvedAt?: Date;
+            approvedAt?: ISODate;
         };
     };
     /** Present only once archived - see IArchivedInfo */
