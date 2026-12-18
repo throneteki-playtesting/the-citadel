@@ -1,3 +1,4 @@
+import { ISODate } from "common/models/isoDate";
 import { Navigate, useParams } from "react-router-dom";
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -159,7 +160,7 @@ function ReactionTooltipContent({
     type: "like" | "dislike";
     isActive: boolean;
     showHint: boolean;
-    entries: { discordId: string; reactedAt: Date }[];
+    entries: { discordId: string; reactedAt: ISODate }[];
 }) {
     const newestFirst = [...entries].sort((a, b) => new Date(b.reactedAt).getTime() - new Date(a.reactedAt).getTime());
     const hint = isActive ? "Tap again to remove reaction" : `Tap again to ${type}`;
@@ -221,8 +222,8 @@ function MobileReactionSummary({ likedBy, dislikedBy, myReaction }: MobileReacti
 }
 
 type MobileReactionSummaryProps = {
-    likedBy: { discordId: string; reactedAt: Date }[];
-    dislikedBy: { discordId: string; reactedAt: Date }[];
+    likedBy: { discordId: string; reactedAt: ISODate }[];
+    dislikedBy: { discordId: string; reactedAt: ISODate }[];
     myReaction?: ReactionType;
 };
 

@@ -1,3 +1,4 @@
+import { ISODate } from "common/models/isoDate";
 import { useMemo } from "react";
 import { omit } from "lodash-es";
 import { ICard, ICardSuggestion, ReactionType } from "common/models/cards";
@@ -10,7 +11,7 @@ export type SuggestionFilterContext = {
     currentUserId?: string;
 };
 
-function countLikes(reactions?: Record<string, { type: ReactionType; reactedAt: Date }>) {
+function countLikes(reactions?: Record<string, { type: ReactionType; reactedAt: ISODate }>) {
     return Object.values(reactions ?? {}).filter((entry) => entry.type === "like").length;
 }
 

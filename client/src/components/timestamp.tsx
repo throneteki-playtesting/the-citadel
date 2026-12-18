@@ -2,7 +2,7 @@ import TimeAgo, { Formatter } from "react-timeago";
 import { CSSProperties } from "react";
 import { TouchTooltip } from "./touchTooltip";
 import classNames from "classnames";
-import { ISO8601String } from "common/types";
+import { ISODate } from "common/models/isoDate";
 import useTimezone from "../hooks/useTimezone";
 
 const shortFormatter: Formatter = (value, unit) => {
@@ -41,7 +41,7 @@ export default function Timestamp({ date, variant = "short", inline = false, cla
     );
 }
 type TimestampProps = {
-    date: Date | ISO8601String;
+    date: ISODate;
     /** "short" is "3h", "long" is "3 hours ago" - for when it sits inside a sentence */
     variant?: "short" | "long";
     /** Flows with the text around it, rather than taking a line of its own */
