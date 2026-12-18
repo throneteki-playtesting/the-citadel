@@ -4,6 +4,7 @@ import { Express } from "express";
 import { StatusCodes } from "http-status-codes";
 import Permission from "common/models/permissions";
 import { asUser, startApp, TestUser } from "../helpers";
+import { card, checklistJustifications, questions } from "../fixtures";
 
 let app: Express;
 let designer: TestUser;
@@ -13,22 +14,6 @@ let approver: TestUser;
 let reader: TestUser;
 
 const MAKER = [Permission.MAKE_SUGGESTIONS, Permission.READ_SUGGESTIONS];
-
-const card = {
-    faction: "stark",
-    name: "Test Ranger",
-    type: "character",
-    loyal: false,
-    cost: 3,
-    unique: false,
-    strength: 3,
-    icons: { military: true, intrigue: false, power: false },
-    text: "<b>Reaction:</b> After you win a [military] challenge, draw 1 card."
-};
-
-const questions = { iconic: false, intendedGameModes: ["Joust"] };
-// This card trips the pivot point balance rule, which a submission must answer for
-const checklistJustifications = { pivotPointBalance: "Balanced by its cost" };
 
 async function createDraft(as: TestUser, body: Record<string, unknown> = {}) {
     const response = await request(app)

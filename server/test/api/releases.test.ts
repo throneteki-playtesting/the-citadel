@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { Express } from "express";
 import { StatusCodes } from "http-status-codes";
@@ -222,5 +222,71 @@ describe("published releases", () => {
 
         expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
         expect(response.body.message).toContain('"P3" is already released');
+    });
+});
+
+describe("publishing a release", () => {
+    const PUBLISH_PROJECT = 82;
+
+    // The image check is a HEAD request to the release image host
+    function imagesFound(found: boolean) {
+        vi.mocked(fetch).mockImplementation(async () => new Response(null, { status: found ? 200 : 404 }));
+    }
+
+    beforeAll(async () => {
+        await seedProject(PUBLISH_PROJECT);
+        await seedLiveSlot(PUBLISH_PROJECT, 1);
+        await internalContextMiddleware(async () => {
+            const [slot] = await dataService.slots.read({ project: PUBLISH_PROJECT, number: 1 });
+            slot.statuses.artwork = { status: "confirming", type: "ai", ai: { url: "https://example.com/art.png" } };
+            await dataService.slots.update(slot);
+        });
+        await createRelease("FIRST", 1, PUBLISH_PROJECT);
+        await place(1, "FIRST", 1, PUBLISH_PROJECT);
+    });
+
+    it("refuses while a card's release image cannot be found", async () => {
+        imagesFound(false);
+
+        const response = await request(app)
+            .post(`${releasesPath(PUBLISH_PROJECT)}/FIRST/publish`)
+            .set("Cookie", manager.cookie)
+            .send({ releasedDate: "2026-03-01" });
+
+        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(response.body.message).toContain("Release image(s) could not be found");
+    });
+
+    it("locks the release, completes its slots and stamps each card with its printed number", async () => {
+        imagesFound(true);
+
+        const response = await request(app)
+            .post(`${releasesPath(PUBLISH_PROJECT)}/FIRST/publish`)
+            .set("Cookie", manager.cookie)
+            .send({ releasedDate: "2026-03-01" });
+
+        expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.OK);
+        const release = response.body.project.releases.find((entry: IProjectRelease) => entry.code === "FIRST");
+        expect(release).toMatchObject({ status: "released", releasedDate: "2026-03-01" });
+
+        const [slot] = await dataService.slots.read({ project: PUBLISH_PROJECT, number: 1 });
+        expect(slot.release).toMatchObject({ code: "FIRST", position: 1, released: true });
+        expect(slot.statuses).toMatchObject({
+            design: { status: "complete" },
+            artwork: { status: "complete" },
+            production: "complete"
+        });
+
+        const [card] = await dataService.cards.read({ project: PUBLISH_PROJECT, number: 1, latest: true });
+        expect(card.released).toEqual({ code: "FIRST", number: 1 });
+    });
+
+    it("refuses publishing the same release twice", async () => {
+        const response = await request(app)
+            .post(`${releasesPath(PUBLISH_PROJECT)}/FIRST/publish`)
+            .set("Cookie", manager.cookie)
+            .send({ releasedDate: "2026-03-02" });
+
+        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
     });
 });
