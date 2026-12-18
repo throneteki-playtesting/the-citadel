@@ -23,7 +23,8 @@ import { currentEnvironment, Environment } from "@/env";
 
 type RepositoryConstructor = new (client: MongoClient) => Database<any>;
 
-const REDIS_DATABASES: Record<Environment, number> = {
+// Tests name their own db index in REDIS_HOST, one per worker, so files running at once never share keys
+const REDIS_DATABASES: Record<Exclude<Environment, "test">, number> = {
     development: 0,
     staging: 1,
     production: 2
@@ -103,7 +104,10 @@ class DataService {
      *  its own db index rather than relying on REDIS_HOST to carry one. */
     private redisUrl(): string {
         const url = new URL(process.env.REDIS_HOST || "redis://redis:6379");
-        url.pathname = `/${REDIS_DATABASES[currentEnvironment()]}`;
+        const environment = currentEnvironment();
+        if (environment !== "test") {
+            url.pathname = `/${REDIS_DATABASES[environment]}`;
+        }
         return url.toString();
     }
 

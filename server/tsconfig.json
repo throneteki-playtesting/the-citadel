@@ -19,6 +19,6 @@
         "strict": false,
         "experimentalDecorators": true
     },
-    "include": ["src", "../common", "env.d.ts"],
+    "include": ["src", "test", "vitest.config.ts", "../common", "env.d.ts"],
     "exclude": ["node_modules", "dist"]
 }
