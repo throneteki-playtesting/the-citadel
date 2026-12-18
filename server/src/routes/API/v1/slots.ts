@@ -593,6 +593,10 @@ router.patch(
         }
 
         const mergedArtwork: IArtworkProgress = { ...slot.statuses.artwork, ...artworkUpdate };
+        // "" is how a cleared type survives the request; stored, no type is no key
+        if (!mergedArtwork.type) {
+            delete mergedArtwork.type;
+        }
 
         // Only the move is refused, so a record already at an unsupported status stays editable to repair
         if (mergedArtwork.status !== slot.statuses.artwork.status) {

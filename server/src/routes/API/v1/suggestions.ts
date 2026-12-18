@@ -692,6 +692,9 @@ router.get(
         const { filter, orderBy, page, perPage } = req.query;
         const response = await getSuggestions(applyToFilter(filter, { id }), orderBy, page, perPage);
         const [suggestion] = response.items;
+        if (!suggestion) {
+            throw new ApiErrorResponse(StatusCodes.NOT_FOUND, "Not Found", `Suggestion "${id}" does not exist`);
+        }
         res.status(StatusCodes.OK).json(suggestion);
     })
 );

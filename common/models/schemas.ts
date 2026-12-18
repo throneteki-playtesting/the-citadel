@@ -723,8 +723,10 @@ const ArtworkDetails = {
 // same object PATCH does, rather than against a hand-written mirror of it
 const ArtworkProgress = Joi.object({
     status: Joi.string().valid(...Slots.artworkStatuses),
-    type: Joi.string().valid(...Slots.artworkTypes),
     // allow("") rather than optional - the PATCH merge only touches keys present in the body, and JSON drops undefined
+    type: Joi.string()
+        .valid(...Slots.artworkTypes)
+        .allow(""),
     assignee: Joi.string().allow(""),
     ...ArtworkDetails
 });

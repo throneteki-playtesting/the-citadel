@@ -134,7 +134,7 @@ export const githubWebhookMiddleware = asyncHandler(async (req, res, next) => {
 
     const secret = process.env.GITHUB_WEBHOOK_SECRET;
     const hmac = createHmac("sha256", secret);
-    const digest = `sha256=${hmac.update(JSON.stringify(req.body)).digest("hex")}`;
+    const digest = `sha256=${hmac.update(req.rawBody ?? "").digest("hex")}`;
 
     // timingSafeEqual throws on buffers of different lengths, so a malformed signature is refused before it
     const given = Buffer.from(signature);
