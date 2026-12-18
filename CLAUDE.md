@@ -364,19 +364,19 @@ A draft project is built slot by slot before it is initialised into real cards. 
 
 ---
 
-## Testing — deliberately absent, for now
+## Testing
 
-**No package in this repository has a test framework.** That is a standing decision, not an oversight: nothing here is set up to run tests, and a feature branch is the wrong place to introduce one, since the first package to adopt a runner sets the pattern every other package copies. When testing arrives it should arrive as its own piece of work, covering the repo rather than whichever feature happened to want it first.
+**Vitest, adopted per package.** `common/` and `server/` each have their own `vitest.config.ts` and `npm test`; the root `npm test` runs both, and `.github/workflows/checks.yml` runs lint and tests on every pull request. `client/` has none yet - a runner in one package obliges nothing of another. Path aliases resolve through Vite's own `resolve.tsconfigPaths` in `server/`, and a plain `common` alias in `common/` (which has no tsconfig of its own).
 
-Two things are worth carrying into that work.
+**`common/` tests sit beside what they test** (`richText/toDiscord.test.ts`) and are pure: no I/O, no setup. `richText/` was covered first because its converters are the cheapest thing in the repo to test and among the easiest to break silently - an escaping rule can be wrong for months with the only symptom a Discord message rendering badly.
 
-**Vitest is the runner to reach for.** The client already builds on Vite, so vitest shares its config and transform pipeline — including `vite-tsconfig-paths`, which is what resolves the `common/*` and `@/*` aliases. The repo is also ESM throughout (`"type": "module"` in the root and in `common/`), which jest still only supports experimentally. Adoption is per-package: a runner in `common/` obliges nothing of `client/` or `server/`, and touches neither `build` nor `lint`.
+**`server/` tests drive the real app against real databases.** They live in `server/test/` and go through Supertest:
 
-**`common/richText/` is the first thing that should get tests.** Its converters are pure string→string functions with no I/O, so they are the cheapest thing in the repo to cover and among the easiest to break silently — an escaping rule can be subtly wrong for months, and the only symptom is a Discord message rendering badly in a channel nobody is watching. Worth covering:
+- **`createApp()`** (`src/createApp.ts`) builds the express app with nothing started; `app.ts` adds the database wait, the stored-permissions check and `listen()` around it. A test calls `startApp()` (`test/helpers.ts`), which also fails loudly if the databases never connected, rather than every request failing obscurely.
+- **Mongo and Redis come from Testcontainers** (`test/globalSetup.ts`), started once per run, so **Docker must be running** to run the server suite. Every test file gets a fresh Mongo database by name, and each worker its own Redis db index (`VITEST_POOL_ID`), flushed as each file starts, since files in one worker run one after another. That is why `NODE_ENV=test` takes its Redis index from `REDIS_HOST` instead of the fixed table in `data/index.ts`. A Postgres container replaces Mongo's if the data layer ever moves.
+- **Nothing reaches a real service.** `test/setup.ts` replaces `@/config` so `.env` is never read - a developer's own credentials cannot leak into a run - and swaps `@/discord`, `@/github` and the ThronesDB pool for the fakes in `test/fakes/`. Every fake method is a `vi.fn`, so a test can assert against it or give it a return value. Discord's reject by default; the syncs which call them already catch and log, so a route behaves as it would with Discord down.
+- **`asUser(permissions)`** stores a user holding exactly those permissions and returns the session cookie for them, signed as the real login signs it.
 
-- **Escaping** — `2*3*4` must survive as text, `snake_case` must not italicise, and text inside `<code>` must not be escaped at all (a backslash renders literally there). Block markers (`#`, `>`, `-`, `1.`) escape only at the head of a line, so `issue #42` has to stay intact.
-- **Icon spelling per target** — `[martell]` becomes the guild emoji on Discord, `House Martell` on Github and on a webhook that cannot render custom emoji, and stays `[martell]` in the pack JSON.
-- **`truncateHtml` / `chunkHtml`** — a cut lands on a block boundary and closes whatever mark it interrupted, so a fragment can never leave a marker half-written.
-- **The card text round trip** — `toThronetekiText(fromLegacy(text)) === text` for existing content. This one is load-bearing: `syncDataPullRequests` byte-compares generated pack JSON against the development branch to decide whether to commit, so any conversion drift rewrites every pack file on the next sync.
+What still wants covering: a permission test for every route (401 without a session, 403 without the permission), then the main success and failure cases of slots, suggestions, projects and cards.
 
-That last check wants real stored cards rather than fixtures, so it belongs as a verification pass inside the migration that converts them — a unit test cannot prove the absence of markup nobody anticipated.
+**The card text round trip** - `toThronetekiText(fromLegacy(text)) === text` - has a few fixtures in `toThroneteki.test.ts`, but the check that matters wants real stored cards, which is why it also runs as a verification pass inside the migration that converts them: `syncDataPullRequests` byte-compares generated pack JSON against the development branch, so any conversion drift rewrites every pack file on the next sync, and a unit test cannot prove the absence of markup nobody anticipated.
