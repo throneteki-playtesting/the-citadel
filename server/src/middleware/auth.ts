@@ -136,7 +136,10 @@ export const githubWebhookMiddleware = asyncHandler(async (req, res, next) => {
     const hmac = createHmac("sha256", secret);
     const digest = `sha256=${hmac.update(JSON.stringify(req.body)).digest("hex")}`;
 
-    if (!timingSafeEqual(Buffer.from(signature), Buffer.from(digest))) {
+    // timingSafeEqual throws on buffers of different lengths, so a malformed signature is refused before it
+    const given = Buffer.from(signature);
+    const expected = Buffer.from(digest);
+    if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
         throw new ApiErrorResponse(StatusCodes.UNAUTHORIZED, "Invalid Authentication", "Invalid signature");
     }
 
