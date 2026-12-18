@@ -3,6 +3,10 @@ import jwt from "jsonwebtoken";
 import Permission from "common/models/permissions";
 import { User } from "common/models/auth";
 import { IProject } from "common/models/projects";
+import { IPlaytestCard } from "common/models/cards";
+import { DefaultSlotStatuses, ISlot } from "common/models/slots";
+import { parseCardCode } from "common/utils";
+import { IAuditable } from "common/models/shared";
 import { dataService } from "@/services";
 import { createApp } from "@/createApp";
 import { internalContextMiddleware } from "@/middleware/auth";
@@ -42,6 +46,40 @@ export async function seedProject(number: number) {
             releases: []
         } as IProject)
     );
+}
+
+// A live project's slot holding a released 1.0.0 location, as initialising leaves it - initialising itself needs
+// every slot revealed through Discord, so the outcome is seeded rather than reached
+export async function seedLiveSlot(project: number, number: number) {
+    await internalContextMiddleware(async () => {
+        await dataService.slots.create({
+            project,
+            number,
+            faction: "stark",
+            statuses: structuredClone(DefaultSlotStatuses)
+        } as ISlot);
+        const card: Omit<IPlaytestCard, keyof IAuditable> = {
+            project,
+            number,
+            version: "1.0.0",
+            code: parseCardCode(false, project, number),
+            latest: true,
+            draft: false,
+            implemented: false,
+            faction: "stark",
+            name: `Seeded Location ${number}`,
+            type: "location",
+            loyal: false,
+            cost: 1,
+            unique: false,
+            traits: [],
+            text: "",
+            illustrator: "",
+            deckLimit: 3,
+            quantity: 3
+        };
+        await dataService.cards.create(card as IPlaytestCard, false);
+    });
 }
 
 export type TestUser = { user: User; cookie: string };
