@@ -10,6 +10,7 @@ export default defineConfig({
         hookTimeout: 120_000,
         env: {
             NODE_ENV: "test",
+            CLIENT_HOST: "http://localhost:5173",
             JWT_SECRET: "test-jwt-secret",
             ACCESS_TOKEN_TTL: "3600",
             REFRESH_TOKEN_TTL: "86400",
