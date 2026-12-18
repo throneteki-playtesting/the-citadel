@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import jwt from "jsonwebtoken";
 import Permission from "common/models/permissions";
 import { User } from "common/models/auth";
+import { IProject } from "common/models/projects";
 import { dataService } from "@/services";
 import { createApp } from "@/createApp";
 import { internalContextMiddleware } from "@/middleware/auth";
@@ -14,6 +15,33 @@ export async function startApp() {
         throw new Error("Test databases did not connect - is Docker running?");
     }
     return createApp();
+}
+
+// An active project, for the routes which load their project before checking what the caller may do
+export async function seedProject(number: number) {
+    return await internalContextMiddleware(() =>
+        dataService.projects.create({
+            number,
+            name: `Test Project ${number}`,
+            code: `T${number}`,
+            active: true,
+            draft: false,
+            type: "cycle",
+            cardCount: {
+                baratheon: 0,
+                greyjoy: 0,
+                lannister: 0,
+                martell: 0,
+                thenightswatch: 0,
+                stark: 0,
+                targaryen: 0,
+                tyrell: 0,
+                neutral: 0
+            },
+            version: 1,
+            releases: []
+        } as IProject)
+    );
 }
 
 export type TestUser = { user: User; cookie: string };
