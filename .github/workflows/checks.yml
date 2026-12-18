@@ -1,0 +1,36 @@
+name: Checks
+
+on:
+    pull_request:
+    push:
+        branches: [master, develop]
+
+jobs:
+    checks:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+                  cache-dependency-path: |
+                      package-lock.json
+                      common/package-lock.json
+                      server/package-lock.json
+                      client/package-lock.json
+
+            - name: Install
+              run: |
+                  npm ci
+                  npm --prefix common ci
+                  npm --prefix server ci
+                  npm --prefix client ci
+
+            - name: Lint
+              run: npm run lint
+
+            # The server suite starts Mongo and Redis through Testcontainers, using the runner's Docker
+            - name: Test
+              run: npm test
