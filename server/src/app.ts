@@ -1,54 +1,9 @@
 import "./instrument";
-import * as Sentry from "@sentry/node";
-import express from "express";
-import partials from "express-partials";
-import compression from "compression";
-import cors from "cors";
-import api from "./routes/API/index";
-import thronesdb from "./routes/thronesdb/index";
-import webhooks from "./routes/webhooks";
-import auth from "./routes/auth/index";
 import { dataService, logger } from "@/services";
-import swaggerRouter from "./swagger";
-import cookieParser from "cookie-parser";
-import { errorHandler } from "./errors";
-import { StatusCodes } from "http-status-codes";
-import { isCelebrateError } from "celebrate";
-import { isApiError } from "./types";
+import { createApp } from "./createApp";
 import { checkStoredPermissions } from "./startup/checkStoredPermissions";
 
-const app = express();
-
-// Register global middleware
-app.use(
-    cors({
-        origin: process.env.CLIENT_HOST,
-        credentials: true
-    })
-);
-app.use(partials());
-app.use(express.json());
-app.use(cookieParser());
-
-// Register relevant endpoints
-app.use("/api", api);
-app.use("/thronesdb", thronesdb);
-app.use("/webhooks", webhooks);
-app.use("/auth", auth);
-
-// Register swagger (WIP)
-app.use(swaggerRouter);
-
-app.use(compression());
-
-// Handle errors & catch-all not found
-Sentry.setupExpressErrorHandler(app, {
-    shouldHandleError: (err) => !isCelebrateError(err) && !isApiError(err)
-});
-app.use(errorHandler);
-app.use((req, res) => {
-    res.status(StatusCodes.NOT_FOUND).send("Not Found");
-});
+const app = createApp();
 
 // Data service is a requirement for server to function
 await dataService.ready;

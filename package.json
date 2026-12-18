@@ -10,7 +10,8 @@
         "build": "npm --prefix client run build",
         "lint": "npm --prefix server run lint && npm --prefix client run lint",
         "format": "prettier --write .",
-        "format:check": "prettier --check ."
+        "format:check": "prettier --check .",
+        "test": "npm --prefix common test && npm --prefix server test"
     },
     "author": "Stephen Patane",
     "license": "MIT",
