@@ -2,36 +2,34 @@ import { DeckLink, DecklistLink } from "common/types";
 import { SemanticVersion } from "../utils";
 import { IAuditable } from "./shared";
 
-export const statementAnswers = [
-    "strongly disagree",
-    "somewhat disagree",
-    "neither agree nor disagree",
-    "somewhat agree",
-    "strongly agree"
-];
+export const statementAnswers = [1, 2, 3, 4, 5] as const;
 export type StatementAnswer = (typeof statementAnswers)[number];
 
-const NEUTRAL_ANSWER_INDEX = statementAnswers.indexOf("neither agree nor disagree");
+export const statementAnswerLabels: Record<StatementAnswer, string> = {
+    1: "Strongly Disagree",
+    2: "Somewhat Disagree",
+    3: "Neither Agree/Disagree",
+    4: "Somewhat Agree",
+    5: "Strongly Agree"
+};
+
+const NEUTRAL_ANSWER = 3;
 
 function roundToNearestAnswer(average: number) {
     if (Math.abs(average % 1) !== 0.5) {
         return Math.round(average);
     }
     // An even split shouldn't read as agreement either way, so ties fall toward neutral
-    return average < NEUTRAL_ANSWER_INDEX ? Math.ceil(average) : Math.floor(average);
+    return average < NEUTRAL_ANSWER ? Math.ceil(average) : Math.floor(average);
 }
 
-/** The answer closest to the mean of those given, or undefined if there are none to average */
 export function averageStatementAnswer(answers: StatementAnswer[]): StatementAnswer | undefined {
-    const indexes = answers
-        .map((answer) => statementAnswers.indexOf(answer.toLowerCase()))
-        .filter((index) => index >= 0);
-    if (indexes.length === 0) {
+    if (answers.length === 0) {
         return undefined;
     }
 
-    const average = indexes.reduce((total, index) => total + index, 0) / indexes.length;
-    return statementAnswers[roundToNearestAnswer(average)];
+    const average = answers.reduce((total, answer) => total + answer, 0) / answers.length;
+    return roundToNearestAnswer(average) as StatementAnswer;
 }
 export type Statements = {
     boring: StatementAnswer;
