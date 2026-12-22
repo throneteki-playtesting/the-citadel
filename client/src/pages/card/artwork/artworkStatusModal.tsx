@@ -13,6 +13,7 @@ import { artworkLane, laneSteps } from "../../../constants";
 import StatusStepper, { StatusStepDetail } from "../../../components/statusStepper";
 import StatusNotice from "../../../components/statusNotice";
 import ProductionLockAlert from "../productionLockAlert";
+import { dismissLabel, LanePanelProps } from "../cardLanes";
 
 const steps = laneSteps(artworkLane);
 
@@ -24,6 +25,29 @@ export default function ArtworkStatusModal({
     project,
     number
 }: ArtworkStatusModalProps) {
+    return (
+        <Modal isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
+            <ModalContent>
+                <ArtworkStatusPanel
+                    project={project}
+                    number={number}
+                    onDismiss={onClose}
+                    onSaved={onClose}
+                    onOpenArtwork={onOpenArtwork}
+                />
+            </ModalContent>
+        </Modal>
+    );
+}
+
+export function ArtworkStatusPanel({
+    project,
+    number,
+    onDismiss,
+    onSaved,
+    onOpenArtwork,
+    isNested = false
+}: ArtworkStatusPanelProps) {
     const { data: slotArtwork, isLoading } = useGetSlotArtworkQuery({ project, number });
     const canEdit = usePermission(Permission.EDIT_ARTWORKS);
     const canReadArtists = usePermission(Permission.READ_ARTISTS);
@@ -37,7 +61,7 @@ export default function ArtworkStatusModal({
         if (artwork) {
             setStatus(artwork.status);
         }
-    }, [artwork, isOpen]);
+    }, [artwork]);
 
     const isLockedByProduction = !!slotArtwork?.isLockedByProduction;
     const isPickable = canEdit && !isLockedByProduction;
@@ -76,68 +100,66 @@ export default function ArtworkStatusModal({
     const onSave = async () => {
         try {
             await updateSlotArtwork({ project, number, status }).unwrap();
-            onClose();
+            onSaved();
         } catch (err) {
             showApiErrorToast(err, { title: "Failed to update artwork" });
         }
     };
 
     return (
-        <Modal isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <ModalContent>
-                <ModalHeader className="flex flex-col gap-0.5">
-                    <span>Artwork Status</span>
-                    <span className="text-xs sm:text-sm font-normal text-foreground/50">
-                        The track normally follows the work itself. Set it by hand here to sign a finished piece off, or
-                        to correct it.
-                    </span>
-                </ModalHeader>
-                <ModalBody className="gap-4 pb-2">
-                    {isLoading || !artwork ? (
-                        <Skeleton className="h-24 w-full rounded-md" />
-                    ) : (
-                        <>
-                            {isLockedByProduction && canEdit && <ProductionLockAlert lane="artwork" />}
-                            <StatusStepper
-                                steps={pickableSteps}
-                                currentIndex={artworkLane.statuses.indexOf(status)}
-                                committedIndex={artworkLane.statuses.indexOf(artwork.status)}
-                                color={artworkLane.color}
-                                size="md"
-                                className="pt-2"
-                                isDisabled={isLockedByProduction}
-                                onStepPress={isPickable ? (key) => setStatus(key as ArtworkStatus) : undefined}
+        <>
+            <ModalHeader className="flex flex-col gap-0.5">
+                <span>Artwork Status</span>
+                <span className="text-xs sm:text-sm font-normal text-foreground/50">
+                    The track normally follows the work itself. Set it by hand here to sign a finished piece off, or to
+                    correct it.
+                </span>
+            </ModalHeader>
+            <ModalBody className="gap-4 pb-2">
+                {isLoading || !artwork ? (
+                    <Skeleton className="h-24 w-full rounded-md" />
+                ) : (
+                    <>
+                        {isLockedByProduction && canEdit && <ProductionLockAlert lane="artwork" />}
+                        <StatusStepper
+                            steps={pickableSteps}
+                            currentIndex={artworkLane.statuses.indexOf(status)}
+                            committedIndex={artworkLane.statuses.indexOf(artwork.status)}
+                            color={artworkLane.color}
+                            size="md"
+                            className="pt-2"
+                            isDisabled={isLockedByProduction}
+                            onStepPress={isPickable ? (key) => setStatus(key as ArtworkStatus) : undefined}
+                        />
+                        <StatusStepDetail steps={pickableSteps} selectedKey={status} />
+                        {willBeOverridden && (
+                            <StatusNotice
+                                icon={faTriangleExclamation}
+                                color="warning"
+                                label="This may not stick"
+                                detail="The artwork's own details point elsewhere, so the next change made on the Artwork tab will set the status again."
                             />
-                            <StatusStepDetail steps={pickableSteps} selectedKey={status} />
-                            {willBeOverridden && (
-                                <StatusNotice
-                                    icon={faTriangleExclamation}
-                                    color="warning"
-                                    label="This may not stick"
-                                    detail="The artwork's own details point elsewhere, so the next change made on the Artwork tab will set the status again."
-                                />
-                            )}
-                            <Button
-                                variant="light"
-                                className="self-start px-1"
-                                endContent={<FontAwesomeIcon icon={faArrowRight} />}
-                                onPress={onOpenArtwork}
-                            >
-                                Open the full Artwork section
-                            </Button>
-                        </>
-                    )}
-                </ModalBody>
-                <ModalFooter>
-                    <Button onPress={onClose}>{canEdit ? "Cancel" : "Close"}</Button>
-                    {canEdit && (
-                        <Button color="primary" isDisabled={isLoading || isSaving || !isDirty} onPress={onSave}>
-                            Save
+                        )}
+                        <Button
+                            variant="light"
+                            className="self-start px-1"
+                            endContent={<FontAwesomeIcon icon={faArrowRight} />}
+                            onPress={onOpenArtwork}
+                        >
+                            Open the full Artwork section
                         </Button>
-                    )}
-                </ModalFooter>
-            </ModalContent>
-        </Modal>
+                    </>
+                )}
+            </ModalBody>
+            <ModalFooter>
+                <Button onPress={onDismiss}>{dismissLabel(isNested, canEdit)}</Button>
+                {canEdit && (
+                    <Button color="primary" isDisabled={isLoading || isSaving || !isDirty} onPress={onSave}>
+                        Save
+                    </Button>
+                )}
+            </ModalFooter>
+        </>
     );
 }
 
@@ -148,4 +170,9 @@ type ArtworkStatusModalProps = {
     onOpenArtwork: () => void;
     project: number;
     number: number;
+};
+
+type ArtworkStatusPanelProps = LanePanelProps & {
+    /** Leaves for the artwork detail itself */
+    onOpenArtwork: () => void;
 };

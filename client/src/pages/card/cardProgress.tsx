@@ -3,10 +3,8 @@ import { Button, Divider } from "@heroui/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown, faCircleInfo, faPencil } from "@fortawesome/free-solid-svg-icons";
 import classNames from "classnames";
-import Permission from "common/models/permissions";
 import { ICardProgress } from "common/progress/calc";
 import { useGetCardProgressQuery } from "../../api";
-import { usePermission } from "../../hooks/usePermission";
 import { BaseElementProps } from "../../types";
 import { TouchTooltip } from "../../components/touchTooltip";
 import StatusStepper from "../../components/statusStepper";
@@ -26,6 +24,7 @@ import {
 import DesignProgressModal from "./designProgressModal";
 import ArtworkStatusModal from "./artwork/artworkStatusModal";
 import ProductionProgressModal from "./productionProgressModal";
+import { useOpenableLanes } from "./cardLanes";
 
 const lanes = Object.keys(cardLanes) as CardLaneKey[];
 
@@ -51,15 +50,6 @@ export default function CardProgress({ className, style, project, number, onOpen
     // Mobile only - from sm up the lanes are always on show, whatever this holds
     const [isExpanded, setIsExpanded] = useState(false);
 
-    const canEdit = usePermission(Permission.EDIT_SLOTS);
-    const canEditArtworks = usePermission(Permission.EDIT_ARTWORKS);
-    const canApprove = usePermission(Permission.APPROVE_CARD_DESIGN);
-    const canOpen: Record<CardLaneKey, boolean> = {
-        design: canEdit || canApprove,
-        artwork: canEditArtworks,
-        production: canEdit
-    };
-
     return (
         <>
             <div className={classNames("flex flex-col sm:flex-row sm:items-center p-2", className)} style={style}>
@@ -77,18 +67,12 @@ export default function CardProgress({ className, style, project, number, onOpen
                     )}
                 >
                     <div className="overflow-hidden sm:overflow-visible">
-                        <div className="flex flex-col gap-2 sm:gap-3 p-1 sm:p-0">
-                            {lanes.map((lane) => (
-                                <LaneStepper
-                                    key={lane}
-                                    lane={lane}
-                                    statuses={data?.statuses}
-                                    isLoading={isLoading || !data}
-                                    isOpenable={canOpen[lane]}
-                                    onPress={() => setOpenLane(lane)}
-                                />
-                            ))}
-                        </div>
+                        <LaneSteppers
+                            className="gap-2 sm:gap-3 p-1 sm:p-0"
+                            statuses={data?.statuses}
+                            isLoading={isLoading || !data}
+                            onOpen={setOpenLane}
+                        />
                     </div>
                 </div>
             </div>
@@ -117,6 +101,32 @@ export default function CardProgress({ className, style, project, number, onOpen
         </>
     );
 }
+
+export function LaneSteppers({ className, statuses, isLoading, onOpen }: LaneSteppersProps) {
+    const canOpen = useOpenableLanes();
+
+    return (
+        <div className={classNames("flex flex-col", className)}>
+            {lanes.map((lane) => (
+                <LaneStepper
+                    key={lane}
+                    lane={lane}
+                    statuses={statuses}
+                    isLoading={isLoading}
+                    isOpenable={canOpen[lane]}
+                    onPress={() => onOpen(lane)}
+                />
+            ))}
+        </div>
+    );
+}
+
+type LaneSteppersProps = {
+    className?: string;
+    statuses?: ICardProgress["statuses"];
+    isLoading: boolean;
+    onOpen: (lane: CardLaneKey) => void;
+};
 
 // Heading, track and edit button share a row, keeping each lane one line tall. The track itself is
 // inert - its nodes carry their own tooltips - so editing is the pencil alone.
@@ -224,7 +234,7 @@ type ProgressSummaryProps = {
 };
 
 // Owns the count-up so only the number re-renders per frame, rather than everything around it
-function PercentValue({ className, style, value }: PercentValueProps) {
+export function PercentValue({ className, style, value }: PercentValueProps) {
     const displayValue = useCountUp(value);
 
     return (

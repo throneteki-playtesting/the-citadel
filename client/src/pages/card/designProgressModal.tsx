@@ -10,8 +10,19 @@ import { designLane, laneSteps } from "../../constants";
 import StatusStepper, { StatusStepDetail } from "../../components/statusStepper";
 import ReleaseCheckTally from "../../components/releaseCheckTally";
 import ProductionLockAlert from "./productionLockAlert";
+import { dismissLabel, LanePanelProps } from "./cardLanes";
 
 export default function DesignProgressModal({ isOpen, onClose, project, number }: DesignProgressModalProps) {
+    return (
+        <Modal isOpen={isOpen} size="lg" onOpenChange={(open) => !open && onClose()}>
+            <ModalContent>
+                <DesignProgressPanel project={project} number={number} onDismiss={onClose} onSaved={onClose} />
+            </ModalContent>
+        </Modal>
+    );
+}
+
+export function DesignProgressPanel({ project, number, onDismiss, onSaved, isNested = false }: LanePanelProps) {
     const { data: slot, isLoading } = useGetSlotQuery({ project, number });
     const [updateSlot, { isLoading: isUpdating }] = useUpdateSlotMutation();
     const [setSlotDesignStatus, { isLoading: isChangingPhase }] = useSetSlotDesignStatusMutation();
@@ -26,23 +37,21 @@ export default function DesignProgressModal({ isOpen, onClose, project, number }
     const [status, setStatus] = useState<DesignStatus | null>(null);
     useEffect(() => {
         setStatus(design?.status ?? null);
-    }, [design?.status, isOpen]);
+    }, [design?.status]);
 
     const [acknowledged, setAcknowledged] = useState(false);
     useEffect(() => {
         setAcknowledged(false);
-    }, [status, isOpen]);
+    }, [status]);
 
     if (isLoading || !slot || !design) {
         return (
-            <Modal isOpen={isOpen} size="lg" onOpenChange={(open) => !open && onClose()}>
-                <ModalContent>
-                    <ModalHeader>Design</ModalHeader>
-                    <ModalBody className="pb-6">
-                        <Skeleton className="h-48 w-full rounded-md" />
-                    </ModalBody>
-                </ModalContent>
-            </Modal>
+            <>
+                <ModalHeader>Design</ModalHeader>
+                <ModalBody className="pb-6">
+                    <Skeleton className="h-48 w-full rounded-md" />
+                </ModalBody>
+            </>
         );
     }
 
@@ -78,75 +87,73 @@ export default function DesignProgressModal({ isOpen, onClose, project, number }
             } else {
                 await updateSlot({ project, number, statuses: { design: { status: pendingStatus } } }).unwrap();
             }
-            onClose();
+            onSaved();
         } catch (err) {
             showApiErrorToast(err, { title: "Failed to update design status" });
         }
     };
 
     return (
-        <Modal isOpen={isOpen} size="lg" onOpenChange={(open) => !open && onClose()}>
-            <ModalContent>
-                <ModalHeader className="flex flex-col gap-0.5">
-                    <span>Design</span>
-                    <span className="text-xs sm:text-sm font-normal text-foreground/50">
-                        Tracks this card's design from its prerelease preview, through forging & playtesting, to
-                        finalised wording.
-                    </span>
-                </ModalHeader>
-                <ModalBody className="gap-4 pb-2">
-                    {isLockedByProduction && (canEdit || canApprove) && <ProductionLockAlert lane="design" />}
-                    <StatusStepper
-                        steps={steps}
-                        currentIndex={designLane.statuses.indexOf(pendingStatus)}
-                        committedIndex={designLane.statuses.indexOf(design.status)}
-                        color={designLane.color}
-                        size="md"
-                        className="pt-2"
-                        isDisabled={isLockedByProduction}
-                        onStepPress={isPickable ? (key) => setStatus(key as DesignStatus) : undefined}
-                    />
-                    <StatusStepDetail steps={steps} selectedKey={pendingStatus} />
+        <>
+            <ModalHeader className="flex flex-col gap-0.5">
+                <span>Design</span>
+                <span className="text-xs sm:text-sm font-normal text-foreground/50">
+                    Tracks this card's design from its prerelease preview, through forging & playtesting, to finalised
+                    wording.
+                </span>
+            </ModalHeader>
+            <ModalBody className="gap-4 pb-2">
+                {isLockedByProduction && (canEdit || canApprove) && <ProductionLockAlert lane="design" />}
+                <StatusStepper
+                    steps={steps}
+                    currentIndex={designLane.statuses.indexOf(pendingStatus)}
+                    committedIndex={designLane.statuses.indexOf(design.status)}
+                    color={designLane.color}
+                    size="md"
+                    className="pt-2"
+                    isDisabled={isLockedByProduction}
+                    onStepPress={isPickable ? (key) => setStatus(key as DesignStatus) : undefined}
+                />
+                <StatusStepDetail steps={steps} selectedKey={pendingStatus} />
 
-                    {isPickable && isPhaseChange && (
-                        <Alert
+                {isPickable && isPhaseChange && (
+                    <Alert
+                        color={isReopening ? "danger" : "primary"}
+                        variant="faded"
+                        description={
+                            isReopening
+                                ? "Saving will reopen this card's design, clearing its final approval."
+                                : "Saving will approve this card's design, locking it in."
+                        }
+                    >
+                        {!isReopening && canReadFeedback && (
+                            <ReleaseCheckTally project={project} number={number} className="mt-2" showBar={false} />
+                        )}
+                        <Checkbox
+                            size="sm"
                             color={isReopening ? "danger" : "primary"}
-                            variant="faded"
-                            description={
-                                isReopening
-                                    ? "Saving will reopen this card's design, clearing its final approval."
-                                    : "Saving will approve this card's design, locking it in."
-                            }
+                            className="mt-1"
+                            isSelected={acknowledged}
+                            onValueChange={setAcknowledged}
                         >
-                            {!isReopening && canReadFeedback && (
-                                <ReleaseCheckTally project={project} number={number} className="mt-2" showBar={false} />
-                            )}
-                            <Checkbox
-                                size="sm"
-                                color={isReopening ? "danger" : "primary"}
-                                className="mt-1"
-                                isSelected={acknowledged}
-                                onValueChange={setAcknowledged}
-                            >
-                                <span className="text-sm">I understand</span>
-                            </Checkbox>
-                        </Alert>
-                    )}
-                </ModalBody>
-                <ModalFooter>
-                    <Button onPress={onClose}>{isPickable ? "Cancel" : "Close"}</Button>
-                    {isPickable && (
-                        <Button
-                            color={isReopening ? "danger" : "primary"}
-                            isDisabled={isSaving || !isDirty || (isPhaseChange && !acknowledged)}
-                            onPress={() => void onSave()}
-                        >
-                            Save
-                        </Button>
-                    )}
-                </ModalFooter>
-            </ModalContent>
-        </Modal>
+                            <span className="text-sm">I understand</span>
+                        </Checkbox>
+                    </Alert>
+                )}
+            </ModalBody>
+            <ModalFooter>
+                <Button onPress={onDismiss}>{dismissLabel(isNested, isPickable)}</Button>
+                {isPickable && (
+                    <Button
+                        color={isReopening ? "danger" : "primary"}
+                        isDisabled={isSaving || !isDirty || (isPhaseChange && !acknowledged)}
+                        onPress={() => void onSave()}
+                    >
+                        Save
+                    </Button>
+                )}
+            </ModalFooter>
+        </>
     );
 }
 

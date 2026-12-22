@@ -1,5 +1,6 @@
 import { memo, Ref, useRef, useState } from "react";
 import classNames from "classnames";
+import { Tooltip } from "@heroui/react";
 import { useSortable } from "@dnd-kit/sortable";
 import { IPlaytestCard } from "common/models/cards";
 import Permission from "common/models/permissions";
@@ -15,6 +16,8 @@ import ReleaseCheckButton from "./releaseCheckButton";
 import ProgressRing from "../../../components/progressRing";
 import CardProgressBreakdown from "../../../components/cardProgressBreakdown";
 import { useCapsuleSlot } from "./useCapsuleSlot";
+import CardProgressModal from "../../card/cardProgressModal";
+import { useOpenableLanes } from "../../card/cardLanes";
 
 // How far a press may travel and still count as a tap rather than a drag
 const TAP_MOVE_THRESHOLD = 5;
@@ -41,7 +44,10 @@ function CapsuleVisual({
     const [checksOpen, setChecksOpen] = useState(false);
     // Mounted lazily (then kept, for its close animation) - the modal fetches a slot per mount
     const [checksMounted, setChecksMounted] = useState(false);
+    const [progressOpen, setProgressOpen] = useState(false);
+    const [progressMounted, setProgressMounted] = useState(false);
 
+    const openableLanes = useOpenableLanes();
     const canReadProgress = usePermission(Permission.READ_STATS_SLOT);
     const canSubmitCheck = usePermission(Permission.SUBMIT_RELEASE_CHECK);
     const wantsProgress = showProgress && canReadProgress;
@@ -50,6 +56,9 @@ function CapsuleVisual({
     const slot = useCapsuleSlot(card.project, card.number, !wantsProgress && !canCheck);
     // The same calculation the card's own progress endpoint runs, so the two always agree
     const progress = slot && wantsProgress ? cardLaneBreakdown(slot.statuses) : undefined;
+    const canEditProgress = !hideExtras && Object.values(openableLanes).some(Boolean);
+    // A plain Tooltip once the ring opens the lanes, as TouchTooltip takes a tap for itself
+    const ProgressTooltip = canEditProgress ? Tooltip : TouchTooltip;
     const myCheck = slot?.statuses.design.checks.release.find((entry) => entry.createdBy === user?.discordId);
     // Capsules only show while a release is confirming, so only the card's own design can have closed
     // its checks - once it has, the button is worth keeping solely to read a verdict already given
@@ -109,22 +118,30 @@ function CapsuleVisual({
                 )}
             >
                 {progress ? (
-                    <TouchTooltip
+                    <ProgressTooltip
                         content={<CardProgressBreakdown progress={progress} />}
                         size="sm"
                         delay={0}
                         closeDelay={0}
                     >
                         <span
-                            className="shrink-0 flex cursor-help"
-                            onClick={(e) => e.stopPropagation()}
+                            role={canEditProgress ? "button" : undefined}
+                            aria-label={canEditProgress ? `Edit ${card.name}'s progress` : undefined}
+                            className={classNames("shrink-0 flex", canEditProgress ? "cursor-pointer" : "cursor-help")}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                if (canEditProgress) {
+                                    setProgressMounted(true);
+                                    setProgressOpen(true);
+                                }
+                            }}
                             onPointerDown={(e) => e.stopPropagation()}
                         >
                             <ProgressRing value={progress.overall} ringClassName={extrasClass}>
                                 {typeIcon}
                             </ProgressRing>
                         </span>
-                    </TouchTooltip>
+                    </ProgressTooltip>
                 ) : (
                     typeIcon
                 )}
@@ -151,6 +168,9 @@ function CapsuleVisual({
                     number={card.number}
                     viewTarget="card"
                 />
+            )}
+            {progressMounted && (
+                <CardProgressModal isOpen={progressOpen} onClose={() => setProgressOpen(false)} card={card} />
             )}
         </>
     );
