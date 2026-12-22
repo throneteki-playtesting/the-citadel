@@ -3,10 +3,8 @@ import request from "supertest";
 import { Express } from "express";
 import { StatusCodes } from "http-status-codes";
 import Permission from "common/models/permissions";
-import { dataService } from "@/services";
-import { internalContextMiddleware } from "@/middleware/auth";
-import { asUser, seedProject, startApp, TestUser } from "../helpers";
-import { card, checklistJustifications, questions } from "../fixtures";
+import { asUser, seedProject, startApp, submitSuggestion, TestUser } from "../helpers";
+import { card } from "../fixtures";
 
 let app: Express;
 let designer: TestUser;
@@ -18,15 +16,7 @@ const DRAFT_PROJECT = 120;
 const LIVE_PROJECT = 121;
 const poolPath = (project = DRAFT_PROJECT) => `/api/v1/projects/${project}/pool`;
 
-async function submitted() {
-    const created = await request(app).post("/api/v1/suggestions").set("Cookie", designer.cookie).send({ card });
-    const saved = await request(app)
-        .put(`/api/v1/suggestions/${created.body.id}`)
-        .set("Cookie", designer.cookie)
-        .send({ card, questions, checklistJustifications });
-    expect(saved.status, JSON.stringify(saved.body)).toBe(StatusCodes.OK);
-    return saved.body.id as string;
-}
+const submitted = () => submitSuggestion(app, designer);
 
 async function approved() {
     const id = await submitted();
@@ -48,12 +38,8 @@ function unmark(as: TestUser, id: string) {
 
 beforeAll(async () => {
     app = await startApp();
-    await seedProject(DRAFT_PROJECT);
+    await seedProject(DRAFT_PROJECT, { draft: true });
     await seedProject(LIVE_PROJECT);
-    await internalContextMiddleware(async () => {
-        const [project] = await dataService.projects.read({ number: DRAFT_PROJECT });
-        await dataService.projects.update({ ...project, draft: true });
-    });
     designer = await asUser([Permission.MAKE_SUGGESTIONS, Permission.READ_SUGGESTIONS]);
     drafter = await asUser([Permission.CREATE_CARDS]);
     otherDrafter = await asUser([Permission.CREATE_CARDS]);

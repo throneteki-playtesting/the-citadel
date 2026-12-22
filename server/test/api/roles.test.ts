@@ -6,23 +6,12 @@ import Permission from "common/models/permissions";
 import { Role } from "common/models/auth";
 import { dataService } from "@/services";
 import { internalContextMiddleware } from "@/middleware/auth";
-import { asUser, startApp, TestUser } from "../helpers";
+import { asUser, seedRole, startApp, TestUser } from "../helpers";
 
 let app: Express;
 let admin: TestUser;
 let member: TestUser;
-
-const role: Role = {
-    discordId: "readers",
-    active: true,
-    name: "Readers",
-    color: 0,
-    position: 1,
-    hoist: false,
-    icon: null,
-    unicodeEmoji: null,
-    permissions: [Permission.READ_PROJECTS]
-};
+let role: Role;
 
 function saveRole(permissions: Permission[]) {
     return request(app)
@@ -36,10 +25,8 @@ beforeAll(async () => {
     admin = await asUser([Permission.EDIT_ROLES]);
     // Holds EDIT_PROJECTS directly, and the READ_PROJECTS it depends on only through the role
     member = await asUser([Permission.EDIT_PROJECTS]);
-    await internalContextMiddleware(async () => {
-        await dataService.roles.create(role);
-        await dataService.users.update({ ...member.user, roles: [role] }, false);
-    });
+    role = await seedRole({ permissions: [Permission.READ_PROJECTS] });
+    await internalContextMiddleware(() => dataService.users.update({ ...member.user, roles: [role] }, false));
 });
 
 describe("editing a role", () => {

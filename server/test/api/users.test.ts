@@ -56,12 +56,7 @@ describe("editing a user", () => {
         const response = await request(app)
             .put(`/api/v1/users/${someone.user.discordId}`)
             .set("Cookie", editor.cookie)
-            .send({
-                ...someone.user,
-                discordId: "somebody-else",
-                avatarUrl: "https://example.com/avatar.png",
-                permissions: [Permission.READ_PROJECTS]
-            });
+            .send({ ...someone.user, discordId: "somebody-else" });
 
         expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.OK);
         expect(response.body.discordId).toBe(someone.user.discordId);

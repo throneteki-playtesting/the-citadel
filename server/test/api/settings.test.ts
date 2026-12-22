@@ -4,8 +4,7 @@ import request from "supertest";
 import { Express } from "express";
 import { StatusCodes } from "http-status-codes";
 import Permission from "common/models/permissions";
-import { asUser, startApp, TestUser } from "../helpers";
-import { card, checklistJustifications, questions } from "../fixtures";
+import { asUser, startApp, submitSuggestion, TestUser } from "../helpers";
 
 let app: Express;
 let admin: TestUser;
@@ -27,13 +26,7 @@ beforeAll(async () => {
 
     const saved = await save({ rewardOptions: [used, unused] });
     expect(saved.status, JSON.stringify(saved.body)).toBe(StatusCodes.OK);
-
-    const created = await request(app).post("/api/v1/suggestions").set("Cookie", designer.cookie).send({ card });
-    const submitted = await request(app)
-        .put(`/api/v1/suggestions/${created.body.id}`)
-        .set("Cookie", designer.cookie)
-        .send({ card, questions: { ...questions, rewards: [used.id] }, checklistJustifications });
-    expect(submitted.status, JSON.stringify(submitted.body)).toBe(StatusCodes.OK);
+    await submitSuggestion(app, designer, { rewards: [used.id] });
 });
 
 describe("suggestion settings", () => {

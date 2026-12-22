@@ -3,16 +3,16 @@ import request, { Response } from "supertest";
 import { Express } from "express";
 import { StatusCodes } from "http-status-codes";
 import Permission from "common/models/permissions";
+import { Role } from "common/models/auth";
 import { dataService } from "@/services";
 import { internalContextMiddleware } from "@/middleware/auth";
 import { IMPERSONATION_COOKIE } from "@/middleware/cookies";
-import { asUser, startApp, TestUser } from "../helpers";
+import { asUser, seedRole, startApp, TestUser } from "../helpers";
 
 let app: Express;
 let admin: TestUser;
 let target: TestUser;
-
-const ROLE_ID = "test-role";
+let role: Role;
 
 // The session cookie together with the impersonation cookie the response set
 function impersonating(as: TestUser, response: Response) {
@@ -34,19 +34,7 @@ beforeAll(async () => {
         Permission.READ_LOGS
     ]);
     target = await asUser([Permission.READ_PROJECTS]);
-    await internalContextMiddleware(() =>
-        dataService.roles.create({
-            discordId: ROLE_ID,
-            active: true,
-            name: "Test Role",
-            color: 0,
-            position: 1,
-            hoist: false,
-            icon: null,
-            unicodeEmoji: null,
-            permissions: [Permission.READ_ARTISTS]
-        })
-    );
+    role = await seedRole({ permissions: [Permission.READ_ARTISTS] });
 });
 
 describe("impersonating a user", () => {
@@ -58,7 +46,7 @@ describe("impersonating a user", () => {
 
         const self = await me(cookies);
         const write = await request(app).post("/api/v1/artists").set("Cookie", cookies).send({ name: "Nope" });
-        const again = await request(app).post(`/api/v1/impersonation/role/${ROLE_ID}`).set("Cookie", cookies);
+        const again = await request(app).post(`/api/v1/impersonation/role/${role.discordId}`).set("Cookie", cookies);
 
         expect(started.status, JSON.stringify(started.body)).toBe(StatusCodes.OK);
         expect(self.body).toMatchObject({
@@ -106,7 +94,9 @@ describe("impersonating a user", () => {
 
 describe("impersonating a role", () => {
     it("keeps who you are, with only the role's permissions", async () => {
-        const started = await request(app).post(`/api/v1/impersonation/role/${ROLE_ID}`).set("Cookie", admin.cookie);
+        const started = await request(app)
+            .post(`/api/v1/impersonation/role/${role.discordId}`)
+            .set("Cookie", admin.cookie);
         const cookies = impersonating(admin, started);
 
         const self = await me(cookies);
@@ -116,7 +106,7 @@ describe("impersonating a role", () => {
         expect(self.body).toMatchObject({
             discordId: admin.user.discordId,
             permissions: [],
-            impersonation: { type: "role", target: { id: ROLE_ID } }
+            impersonation: { type: "role", target: { id: role.discordId } }
         });
         expect(allowed.status).toBe(StatusCodes.OK);
         expect(refused.status).toBe(StatusCodes.FORBIDDEN);

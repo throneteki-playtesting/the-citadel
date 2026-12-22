@@ -85,11 +85,7 @@ describe("creating a playtesting update", () => {
 
     it("refuses an update for an inactive project", async () => {
         const inactive = 101;
-        await seedProject(inactive);
-        await internalContextMiddleware(async () => {
-            const [project] = await dataService.projects.read({ number: inactive });
-            await dataService.projects.update({ ...project, active: false });
-        });
+        await seedProject(inactive, { active: false });
 
         const response = await request(app)
             .post(updatesPath(inactive))

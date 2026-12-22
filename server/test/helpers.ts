@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import jwt from "jsonwebtoken";
 import Permission from "common/models/permissions";
-import { User } from "common/models/auth";
+import { Role, User } from "common/models/auth";
 import { IProject } from "common/models/projects";
 import { IPlaytestCard } from "common/models/cards";
 import { DefaultSlotStatuses, ISlot } from "common/models/slots";
@@ -12,6 +12,11 @@ import { createApp } from "@/createApp";
 import { internalContextMiddleware } from "@/middleware/auth";
 import { ACCESS_TOKEN_COOKIE } from "@/middleware/cookies";
 import { AccessTokenPayload } from "@/types";
+import { Express } from "express";
+import request from "supertest";
+import { expect } from "vitest";
+import { StatusCodes } from "http-status-codes";
+import { card, checklistJustifications, questions } from "./fixtures";
 
 export async function startApp() {
     const [database, redis] = await dataService.ready;
@@ -22,7 +27,7 @@ export async function startApp() {
 }
 
 // An active project, for the routes which load their project before checking what the caller may do
-export async function seedProject(number: number) {
+export async function seedProject(number: number, changes: Partial<IProject> = {}) {
     return await internalContextMiddleware(() =>
         dataService.projects.create({
             number,
@@ -43,7 +48,8 @@ export async function seedProject(number: number) {
                 neutral: 0
             },
             version: 1,
-            releases: []
+            releases: [],
+            ...changes
         } as IProject)
     );
 }
@@ -94,7 +100,7 @@ export async function asUser(permissions: Permission[] = []): Promise<TestUser> 
                 discordId,
                 username: `user-${discordId.slice(0, 8)}`,
                 displayname: "Test User",
-                avatarUrl: "",
+                avatarUrl: "https://example.com/avatar.png",
                 permissions,
                 roles: []
             },
@@ -106,4 +112,32 @@ export async function asUser(permissions: Permission[] = []): Promise<TestUser> 
     const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: 60 * 60 });
 
     return { user, cookie: `${ACCESS_TOKEN_COOKIE}=${token}` };
+}
+
+export async function seedRole(changes: Partial<Role> = {}): Promise<Role> {
+    const role: Role = {
+        discordId: randomUUID(),
+        active: true,
+        name: "Test Role",
+        color: 0,
+        position: 1,
+        hoist: false,
+        icon: null,
+        unicodeEmoji: null,
+        permissions: [],
+        ...changes
+    };
+    await internalContextMiddleware(() => dataService.roles.create(role));
+    return role;
+}
+
+// A suggestion as its designer submits it, from the shared fixture
+export async function submitSuggestion(app: Express, as: TestUser, questionChanges: object = {}) {
+    const created = await request(app).post("/api/v1/suggestions").set("Cookie", as.cookie).send({ card });
+    const submitted = await request(app)
+        .put(`/api/v1/suggestions/${created.body.id}`)
+        .set("Cookie", as.cookie)
+        .send({ card, questions: { ...questions, ...questionChanges }, checklistJustifications });
+    expect(submitted.status, JSON.stringify(submitted.body)).toBe(StatusCodes.OK);
+    return submitted.body.id as string;
 }
