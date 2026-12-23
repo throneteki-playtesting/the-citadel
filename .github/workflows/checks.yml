@@ -56,8 +56,10 @@ jobs:
         steps:
             - uses: actions/checkout@v4
             - uses: ./.github/actions/setup
-            # Typechecks the client as it builds
+            # Typechecks the client as it builds. Nothing built here is deployed, so the DSN a build insists on is a stand-in
             - run: npm run build
+              env:
+                  VITE_SENTRY_DSN: https://public@sentry.invalid/1
 
     test:
         name: Test
