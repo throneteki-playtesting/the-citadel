@@ -286,7 +286,11 @@ function QueryCardGrid<T>({
             )}
             {/* A refresh (filter/sort/search change) dims the still-showing previous results rather than
                 swapping to a skeleton - matches the project card grid's own convention (see projectContent.tsx) */}
-            <div className={classNames("flex flex-col gap-2 transition-opacity", { "opacity-50 pointer-events-none": isRefreshing })}>
+            <div
+                className={classNames("flex flex-col gap-2 transition-opacity", {
+                    "opacity-50 pointer-events-none": isRefreshing
+                })}
+            >
                 <CardGridContent
                     cards={items}
                     renderMapFunc={renderMapFunc}

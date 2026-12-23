@@ -366,7 +366,9 @@ A draft project is built slot by slot before it is initialised into real cards. 
 
 ## Testing
 
-**Vitest, adopted per package.** `common/` and `server/` each have their own `vitest.config.ts` and `npm test`; the root `npm test` runs both, and `.github/workflows/checks.yml` runs lint and tests on every pull request. `client/` has none yet - a runner in one package obliges nothing of another. Path aliases resolve through Vite's own `resolve.tsconfigPaths` in `server/`, and a plain `common` alias in `common/` (which has no tsconfig of its own).
+**Vitest, adopted per package.** `common/` and `server/` each have their own `vitest.config.ts` and `npm test`; the root `npm test` runs both. `client/` has none yet - a runner in one package obliges nothing of another. Path aliases resolve through Vite's own `resolve.tsconfigPaths` in `server/`, and a plain `common` alias in `common/` (which has no tsconfig of its own).
+
+**CI is `.github/workflows/checks.yml`**, on every pull request and every push to `master` or `develop`: format, lint, typecheck (server and migration), the client build (which typechecks the client) and the tests, as parallel jobs sharing one install step (`.github/actions/setup`). A last job, **CI**, passes only when every other one did, and it is the one check the branch rules for `master` and `develop` require - so a new job becomes required by being added to its `needs`, with no change to the rules.
 
 **`common/` tests sit beside what they test** (`richText/toDiscord.test.ts`) and are pure: no I/O, no setup. `richText/` was covered first because its converters are the cheapest thing in the repo to test and among the easiest to break silently - an escaping rule can be wrong for months with the only symptom a Discord message rendering badly.
 

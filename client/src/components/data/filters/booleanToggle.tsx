@@ -11,7 +11,15 @@ type BooleanToggleProps = Omit<BaseElementProps, "children"> & {
 };
 
 // No standalone label - the button text (eg. "Loyal"/"Non-Loyal") carries the meaning on its own
-const BooleanToggle = ({ className, style, trueLabel, falseLabel, value, onChange, isDisabled }: BooleanToggleProps) => {
+const BooleanToggle = ({
+    className,
+    style,
+    trueLabel,
+    falseLabel,
+    value,
+    onChange,
+    isDisabled
+}: BooleanToggleProps) => {
     // Pressing the already-active button clears back to "any" (neither pressed)
     const press = (next: boolean) => onChange(value === next ? undefined : next);
     return (

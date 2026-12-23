@@ -5,6 +5,7 @@
 # Generated / vendored
 server/logs/**
 client/public/**
+.claude/worktrees/**
 
 # Legacy; not part of the formatting baseline
 googleAppScript/src/**

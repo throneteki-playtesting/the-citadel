@@ -7,7 +7,16 @@ import { stripDiscordMetadata } from "./lib/stripDiscordMetadata";
 
 // Everything else (users, roles, refreshTokens, integrations, logs) is auth/session/registry state
 // that belongs to the environment it lives in, not to production's game data
-const CITADEL_COLLECTIONS = ["cards", "projects", "slots", "reviews", "suggestions", "decks", "playtestingUpdates", "artists"];
+const CITADEL_COLLECTIONS = [
+    "cards",
+    "projects",
+    "slots",
+    "reviews",
+    "suggestions",
+    "decks",
+    "playtestingUpdates",
+    "artists"
+];
 
 const REFRESHABLE_ENVIRONMENTS: Environment[] = ["development", "staging"];
 

@@ -53,9 +53,7 @@ const NumericFilterInput = ({ className, style, label, value, onChange, isDisabl
                         onClick={() => setOperator(op.key)}
                         className={classNames(
                             "w-7 text-sm font-semibold border-r border-default-200 transition-colors",
-                            isSelected
-                                ? "bg-primary text-primary-foreground"
-                                : "text-default-500 hover:bg-default-200"
+                            isSelected ? "bg-primary text-primary-foreground" : "text-default-500 hover:bg-default-200"
                         )}
                     >
                         {op.label}

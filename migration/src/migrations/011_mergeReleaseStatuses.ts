@@ -12,9 +12,7 @@ export const migration: Migration = {
     async run({ destDb, dryRun }) {
         const projectsCol = destDb.collection("projects");
 
-        const projects = await projectsCol
-            .find({ "releases.status": { $in: RETIRED_STATUSES } })
-            .toArray();
+        const projects = await projectsCol.find({ "releases.status": { $in: RETIRED_STATUSES } }).toArray();
         log.info(`Found ${projects.length} project(s) with release(s) at a retired status`);
 
         for (const project of projects) {

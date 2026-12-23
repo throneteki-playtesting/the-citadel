@@ -57,8 +57,8 @@ export default function ReleasesGuideModal({ isOpen, onClose }: ReleasesGuideMod
                             </div>
                             <div className="flex flex-col sm:flex-row sm:items-center gap-2 border border-content3 bg-content2 rounded-lg p-3">
                                 <div className="flex-1 text-sm text-foreground/70">
-                                    A release's progress combines its own status with how far every card inside it
-                                    has gotten - so it moves both as you edit the release and as those cards progress.
+                                    A release's progress combines its own status with how far every card inside it has
+                                    gotten - so it moves both as you edit the release and as those cards progress.
                                 </div>
                             </div>
                             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
