@@ -93,6 +93,6 @@ describe("the draft pool", () => {
         const live = await mark(drafter, id, {}, LIVE_PROJECT);
 
         expect(unsubmitted.status).toBe(StatusCodes.NOT_FOUND);
-        expect(live.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(live.status).toBe(StatusCodes.CONFLICT);
     });
 });

@@ -44,7 +44,7 @@ describe("adding a deck", () => {
 
         const response = await request(app).post("/api/v1/decks").set("Cookie", builder.cookie).send({ link });
 
-        expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.OK);
+        expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.CREATED);
         expect(response.body).toMatchObject({ identifier: DECK_ID, name: "Test Deck", source: "manual" });
         expect(response.body.cards).toEqual({ [code]: "1.0.0" });
         expect(vi.mocked(fetch)).toHaveBeenLastCalledWith(expect.stringContaining(`/api/public/decklist/${DECK_ID}`));

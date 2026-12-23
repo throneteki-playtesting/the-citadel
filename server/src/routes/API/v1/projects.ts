@@ -339,11 +339,7 @@ router.put(
             throw new ApiErrorResponse(StatusCodes.NOT_FOUND, "Invalid Data", `Project #${number} does not exist`);
         }
         if (!previous.draft && !previous.active) {
-            throw new ApiErrorResponse(
-                StatusCodes.CONFLICT,
-                "Invalid Project",
-                "Archived projects cannot be edited"
-            );
+            throw new ApiErrorResponse(StatusCodes.CONFLICT, "Invalid Project", "Archived projects cannot be edited");
         }
         if (xor(previous.owners ?? [], project.owners ?? []).length > 0 && !canChangeProjectOwners(res)) {
             throw new PermissionErrorResponse();

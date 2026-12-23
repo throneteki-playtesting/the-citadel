@@ -16,11 +16,11 @@ const PROJECT = 70;
 const REVIEWER = [Permission.MAKE_REVIEWS, Permission.READ_REVIEWS];
 
 const statements = {
-    boring: "somewhat disagree",
-    competitive: "somewhat agree",
-    creative: "strongly agree",
-    balanced: "neither agree nor disagree",
-    releasable: "somewhat agree"
+    boring: 2,
+    competitive: 4,
+    creative: 5,
+    balanced: 3,
+    releasable: 4
 };
 
 function reviewBody(number: number, reviewerId: string) {
@@ -36,7 +36,7 @@ async function submit(as: TestUser, number: number) {
         .post("/api/v1/reviews")
         .set("Cookie", as.cookie)
         .send(reviewBody(number, as.user.discordId));
-    expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.OK);
+    expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.CREATED);
     return response.body;
 }
 
@@ -93,7 +93,7 @@ describe("submitting a review", () => {
             .send(reviewBody(2, reviewer.user.discordId));
 
         expect(asReviewer.status).toBe(StatusCodes.FORBIDDEN);
-        expect(asModerator.status, JSON.stringify(asModerator.body)).toBe(StatusCodes.OK);
+        expect(asModerator.status, JSON.stringify(asModerator.body)).toBe(StatusCodes.CREATED);
     });
 });
 
@@ -159,8 +159,8 @@ describe("deleting a review", () => {
         const own = await request(app).delete(reviewPath(1, reviewer.user.discordId)).set("Cookie", reviewer.cookie);
 
         expect(asReviewer.status).toBe(StatusCodes.FORBIDDEN);
-        expect(asModerator.status).toBe(StatusCodes.OK);
-        expect(own.status).toBe(StatusCodes.OK);
+        expect(asModerator.status).toBe(StatusCodes.NO_CONTENT);
+        expect(own.status).toBe(StatusCodes.NO_CONTENT);
     });
 
     it("answers 404 for a review which does not exist", async () => {

@@ -390,11 +390,7 @@ router.patch(
             );
         }
         if (faq !== undefined && !isEqual(faq, slot.faq)) {
-            throw new ApiErrorResponse(
-                StatusCodes.CONFLICT,
-                "Invalid Data",
-                "FAQ notes cannot be submitted this way"
-            );
+            throw new ApiErrorResponse(StatusCodes.CONFLICT, "Invalid Data", "FAQ notes cannot be submitted this way");
         }
 
         // Completing a design is the claim that refinement is finished, so it answers to the same checklist
@@ -445,11 +441,7 @@ router.patch(
         }
         // The artwork lane has its own endpoint & permission - see PATCH /:slot/artwork
         if (statuses?.artwork !== undefined) {
-            throw new ApiErrorResponse(
-                StatusCodes.CONFLICT,
-                "Invalid Data",
-                "Artwork cannot be updated this way"
-            );
+            throw new ApiErrorResponse(StatusCodes.CONFLICT, "Invalid Data", "Artwork cannot be updated this way");
         }
 
         const mergedStatuses: SlotStatuses | undefined = statuses && {

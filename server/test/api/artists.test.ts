@@ -41,7 +41,7 @@ describe("POST /api/v1/artists", () => {
 
         const created = await request(app).post("/api/v1/artists").set("Cookie", cookie).send({ name: "Test Artist" });
 
-        expect(created.status).toBe(StatusCodes.OK);
+        expect(created.status).toBe(StatusCodes.CREATED);
         expect(created.body).toMatchObject({ name: "Test Artist" });
 
         const read = await request(app).get(`/api/v1/artists/${created.body.id}`).set("Cookie", cookie);
@@ -80,7 +80,7 @@ describe("DELETE /api/v1/artists/:id", () => {
 
         const response = await request(app).delete(`/api/v1/artists/${id}`).set("Cookie", cookie);
 
-        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(response.status).toBe(StatusCodes.CONFLICT);
         expect(response.body.message).toContain("still credited");
     });
 
@@ -95,7 +95,7 @@ describe("DELETE /api/v1/artists/:id", () => {
             .query({ project: PROJECT, number: 1 })
             .set("Cookie", cookie);
 
-        expect(refused.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(refused.status).toBe(StatusCodes.CONFLICT);
 
         await credit(2, "someone-else");
         const removed = await request(app)
@@ -103,7 +103,7 @@ describe("DELETE /api/v1/artists/:id", () => {
             .query({ project: PROJECT, number: 1 })
             .set("Cookie", cookie);
 
-        expect(removed.status).toBe(StatusCodes.OK);
+        expect(removed.status).toBe(StatusCodes.NO_CONTENT);
         expect(await dataService.artists.read({ id })).toEqual([]);
     });
 
