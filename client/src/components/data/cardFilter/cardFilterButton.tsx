@@ -36,7 +36,13 @@ const CardFilterButton = ({
                 className={className}
                 style={style}
             >
-                <Button isIconOnly size="sm" onPress={() => setIsOpen(true)} isDisabled={isDisabled} aria-label="Filter cards">
+                <Button
+                    isIconOnly
+                    size="sm"
+                    onPress={() => setIsOpen(true)}
+                    isDisabled={isDisabled}
+                    aria-label="Filter cards"
+                >
                     <FontAwesomeIcon icon={faFilter} />
                 </Button>
             </Badge>

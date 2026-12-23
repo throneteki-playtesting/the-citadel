@@ -7,7 +7,7 @@ import DraftPoolIcon from "../../components/draftPoolIcon";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { suggestionIcons } from "../../constants";
-import { showApiErrorToast } from "../../api/errors";
+import { isNotFoundError, showApiErrorToast } from "../../api/errors";
 
 const DeleteCardModal = ({
     title,
@@ -24,9 +24,10 @@ const DeleteCardModal = ({
     );
     const isPooled = !!pool?.some((entry) => entry.suggestion === card?.suggestionId);
     // Its icon is the one the suggestion carries wherever else it is listed - approved, or still awaiting
-    const { data: suggestion } = useGetSuggestionQuery(card?.suggestionId ?? "", {
+    const { data, error } = useGetSuggestionQuery(card?.suggestionId ?? "", {
         skip: !isOpen || !card?.suggestionId
     });
+    const suggestion = isNotFoundError(error) ? undefined : data;
     const suggestionIcon = suggestion
         ? suggestion._metadata?.engagement?.approvedBy
             ? suggestionIcons.approved

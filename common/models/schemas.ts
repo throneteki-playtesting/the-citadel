@@ -724,9 +724,15 @@ const ArtworkDetails = {
 const ArtworkProgress = Joi.object({
     status: Joi.string().valid(...Slots.artworkStatuses),
     type: Joi.string().valid(...Slots.artworkTypes),
-    // allow("") rather than optional - the PATCH merge only touches keys present in the body, and JSON drops undefined
     assignee: Joi.string().allow(""),
     ...ArtworkDetails
+});
+
+// The PATCH merge only touches keys present in the body, and JSON drops undefined, so a cleared type is sent as ""
+const ArtworkUpdate = ArtworkProgress.keys({
+    type: Joi.string()
+        .valid(...Slots.artworkTypes)
+        .allow("")
 });
 
 const semanticVersion = Joi.string().regex(Regex.SemanticVersion);
@@ -888,6 +894,8 @@ const slotOptionFields = {
 export const Slot = {
     // Shared with the client's artwork form, so the tab and PATCH refuse the same things
     ArtworkProgress,
+    // Body for PATCH /:slot/artwork - ArtworkProgress, with "" clearing the type
+    ArtworkUpdate,
     // Body for PUT /:slot/options - the whole set, since an option left out is one being cleared
     Options: Joi.object(slotOptionFields),
     // Body for PUT /:slot/preferences - every option in the slot, most preferred first

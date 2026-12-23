@@ -1,0 +1,93 @@
+name: Verify
+
+on:
+    pull_request:
+    push:
+        branches: [master, develop]
+    workflow_dispatch:
+
+# A newer push to a pull request makes its earlier run moot; runs on master and develop always finish
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+    contents: read
+
+jobs:
+    format:
+        name: Format
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v4
+            - uses: ./.github/actions/setup
+              with:
+                  packages: ""
+            - run: npm run format:check
+
+    lint:
+        name: Lint
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v4
+            - uses: ./.github/actions/setup
+            - run: npm run lint
+
+    typecheck:
+        name: Typecheck
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v4
+            - uses: ./.github/actions/setup
+              with:
+                  packages: common server client migration
+            - name: Server
+              run: npx tsc --noEmit -p server
+            - name: Migration
+              run: npx tsc --noEmit -p migration
+
+    build:
+        name: Build client
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v4
+            - uses: ./.github/actions/setup
+            # Typechecks the client as it builds. Nothing built here is deployed, so the DSN a build insists on is a stand-in
+            - run: npm run build
+              env:
+                  VITE_SENTRY_DSN: https://public@sentry.invalid/1
+
+    test:
+        name: Test
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v4
+            - uses: ./.github/actions/setup
+              with:
+                  packages: common server
+            # The server suite starts Mongo and Redis through Testcontainers, using the runner's Docker
+            - run: npm test
+
+    # The one check branch rules require, so a job added above is required by being listed here
+    passed:
+        name: All passed
+        if: always()
+        needs: [format, lint, typecheck, build, test]
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Every check passed
+              env:
+                  RESULTS: ${{ join(needs.*.result, ' ') }}
+              run: |
+                  for result in $RESULTS; do
+                      if [ "$result" != "success" ]; then
+                          echo "A check did not pass: $RESULTS"
+                          exit 1
+                      fi
+                  done

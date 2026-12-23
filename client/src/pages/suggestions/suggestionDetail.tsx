@@ -50,7 +50,7 @@ import { useDiscordSuggestionStatus } from "../../components/status/useDiscordSu
 import { usePermission } from "../../hooks/usePermission";
 import { useAuth } from "../../hooks/useAuth";
 import { User } from "common/models/auth";
-import { showApiErrorToast } from "../../api/errors";
+import { isNotFoundError, showApiErrorToast } from "../../api/errors";
 import { cardThumbnailWidthRem, downloadBlob } from "../../utils";
 import usePageTitle from "../../hooks/usePageTitle";
 import EditSuggestionModal from "./editSuggestionModal";
@@ -424,7 +424,8 @@ function ComparableCombosSection({ comparableCards, combosWith }: { comparableCa
 const SuggestionDetail = () => {
     const params = useParams();
     const id = params.id;
-    const { data: suggestion, isLoading } = useGetSuggestionQuery(id ?? "", { skip: !id });
+    const { data, error, isLoading } = useGetSuggestionQuery(id ?? "", { skip: !id });
+    const suggestion = isNotFoundError(error) ? undefined : data;
     const [deleteSuggestion, { isLoading: isDeleting }] = useDeleteSuggestionMutation();
     // Deleting leaves the way the person came, rather than wherever the redirect below would send them
     const { leave, isLeavingRef } = useLeaveRoute();

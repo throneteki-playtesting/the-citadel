@@ -43,7 +43,9 @@ export default class LoggerService {
                       ]
                     : [])
             ],
-            exitOnError: false
+            exitOnError: false,
+            // Tests run every sync against fakes which refuse, so their warnings would drown the results
+            silent: process.env.NODE_ENV === "test" && process.env.VERBOSE?.toLowerCase() !== "true"
         });
     }
 }

@@ -1,0 +1,26 @@
+name: Set up
+description: Installs Node and the dependencies of the root and the named packages
+
+inputs:
+    packages:
+        description: Package folders to install beside the root, separated by spaces
+        default: common server client
+
+runs:
+    using: composite
+    steps:
+        - uses: actions/setup-node@v4
+          with:
+              node-version: 22
+              cache: npm
+              cache-dependency-path: "**/package-lock.json"
+
+        - name: Install
+          shell: bash
+          env:
+              PACKAGES: ${{ inputs.packages }}
+          run: |
+              npm ci
+              for package in $PACKAGES; do
+                  npm --prefix "$package" ci
+              done

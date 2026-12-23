@@ -1,6 +1,6 @@
 declare namespace NodeJS {
     interface ProcessEnv {
-        NODE_ENV: "development" | "production" | "staging";
+        NODE_ENV: "development" | "production" | "staging" | "test";
 
         VERBOSE: string;
 

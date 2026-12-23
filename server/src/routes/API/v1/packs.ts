@@ -8,8 +8,12 @@ import { loadProject } from "@/utils";
 import { StatusCodes } from "http-status-codes";
 import { toJSONExportCard, getFinalCardNumber } from "common/utils";
 import { ApiErrorResponse } from "@/errors";
+import { scopeToProject, validateProjectAccess, validateRequest } from "@/middleware/permissions";
+import Permission from "common/models/permissions";
 
 const router = express.Router();
+
+router.use("/:project", scopeToProject);
 
 const ProjectParams = {
     project: Joi.number().required()
@@ -19,6 +23,8 @@ router.get(
     "/:project/development",
     celebrate({ [Segments.PARAMS]: ProjectParams }),
     loadProject,
+    validateProjectAccess,
+    validateRequest(Permission.READ_CARDS),
     asyncHandler<{ project: number }, unknown, unknown, unknown>(async (req, res) => {
         const project = res.locals.project as IProject;
         const cards = await dataService.cards.read({ project: project.number, latest: true });
@@ -42,6 +48,8 @@ router.get(
         [Segments.PARAMS]: { ...ProjectParams, code: Joi.string().required() }
     }),
     loadProject,
+    validateProjectAccess,
+    validateRequest(Permission.READ_CARDS),
     asyncHandler<{ project: number; code: string }, unknown, unknown, unknown>(async (req, res) => {
         const project = res.locals.project as IProject;
         const { code } = req.params;

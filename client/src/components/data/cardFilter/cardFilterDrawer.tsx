@@ -91,9 +91,9 @@ function compose(state: InternalState): CardFilterValue {
         plotStats: hasPlotStats
             ? {
                   income: numericOperators(state.income) as NonNullable<CardFilterValue["plotStats"]>["income"],
-                  initiative: numericOperators(
-                      state.initiative
-                  ) as NonNullable<CardFilterValue["plotStats"]>["initiative"],
+                  initiative: numericOperators(state.initiative) as NonNullable<
+                      CardFilterValue["plotStats"]
+                  >["initiative"],
                   claim: numericOperators(state.claim) as NonNullable<CardFilterValue["plotStats"]>["claim"],
                   reserve: numericOperators(state.reserve) as NonNullable<CardFilterValue["plotStats"]>["reserve"]
               }
@@ -245,7 +245,11 @@ const CardFilterDrawer = ({ value, onChange, traits, releaseCounts, onClose }: C
                     />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <NumericFilterInput label="Income" value={internal.income} onChange={(income) => update({ income })} />
+                    <NumericFilterInput
+                        label="Income"
+                        value={internal.income}
+                        onChange={(income) => update({ income })}
+                    />
                     <NumericFilterInput
                         label="Initiative"
                         value={internal.initiative}
