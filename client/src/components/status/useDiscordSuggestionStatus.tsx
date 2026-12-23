@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { faRotate } from "@fortawesome/free-solid-svg-icons";
 import Permission from "common/models/permissions";
 import { useGetSuggestionQuery, useSyncSuggestionDiscordMutation } from "../../api";
+import { isNotFoundError } from "../../api/errors";
 import { useSuggestionSync } from "../../hooks/useSync";
 import { usePermission } from "../../hooks/usePermission";
 import { StatusData } from "./baseStatus";
@@ -12,7 +13,8 @@ import { syncErrorDescription } from "./syncErrorDescription";
 import { useDiscordHref } from "../../hooks/useDiscordLink";
 
 export function useDiscordSuggestionStatus(id: string) {
-    const { data: suggestion, isLoading } = useGetSuggestionQuery(id, { skip: !id });
+    const { data: fetched, error: fetchError, isLoading } = useGetSuggestionQuery(id, { skip: !id });
+    const suggestion = isNotFoundError(fetchError) ? undefined : fetched;
 
     const [syncSuggestionDiscord, { isLoading: isSyncing }] = useSyncSuggestionDiscordMutation();
     const { status, step, error, retryAt } = useSuggestionSync({ id }).discord;

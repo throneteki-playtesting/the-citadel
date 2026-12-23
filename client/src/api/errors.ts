@@ -117,3 +117,8 @@ export function showApiErrorToast(error: unknown, overrides?: Partial<Parameters
     const { title, description } = ToastErrorMapping[normalized.kind](normalized);
     addToast({ title, color: "danger", description, ...overrides });
 }
+
+// A query which fails keeps its last result, so a record deleted while on screen has to be read as gone from its error
+export function isNotFoundError(error: unknown): boolean {
+    return !!error && toNormalizedError(error).kind === "notFound";
+}

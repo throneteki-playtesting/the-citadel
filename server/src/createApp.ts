@@ -27,8 +27,11 @@ export function createApp() {
     app.use(partials());
     app.use(
         express.json({
+            // Only a webhook's signature is checked against the bytes it was sent
             verify: (req: express.Request, _res, buf) => {
-                req.rawBody = buf;
+                if (req.originalUrl.startsWith("/webhooks")) {
+                    req.rawBody = buf;
+                }
             }
         })
     );

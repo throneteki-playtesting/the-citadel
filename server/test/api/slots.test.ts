@@ -192,4 +192,15 @@ describe("artwork status", () => {
         expect(slot.statuses.artwork).not.toHaveProperty("type");
         expect(slot.statuses.artwork.status).toBe("pending");
     });
+
+    it("refuses an empty type anywhere but the artwork lane's own route", async () => {
+        const slotEditor = await asUser([Permission.EDIT_SLOTS, Permission.READ_SLOTS]);
+
+        const response = await request(app)
+            .patch(`/api/v1/projects/${PROJECT}/slots/4`)
+            .set("Cookie", slotEditor.cookie)
+            .send({ statuses: { artwork: { type: "" } } });
+
+        expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+    });
 });

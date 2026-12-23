@@ -17,7 +17,12 @@ vi.stubGlobal(
 
 // A fresh database for every file; files in one worker run one after another, so they share its Redis db once flushed
 process.env.DATABASE_URL = `${inject("mongoUrl")}/citadel_test_${randomUUID().slice(0, 8)}`;
-process.env.REDIS_HOST = `${inject("redisUrl")}/${process.env.VITEST_POOL_ID ?? 0}`;
+const poolId = Number(process.env.VITEST_POOL_ID);
+const maxWorkers = inject("maxWorkers");
+if (!Number.isInteger(poolId) || poolId < 1 || poolId > maxWorkers) {
+    throw new Error(`No Redis db for worker "${process.env.VITEST_POOL_ID}" - expected 1 to ${maxWorkers}`);
+}
+process.env.REDIS_HOST = `${inject("redisUrl")}/${poolId}`;
 
 const redis = createClient({ url: process.env.REDIS_HOST });
 await redis.connect();

@@ -92,8 +92,8 @@ export const routeAccess: RouteAccess[] = [
 
     route("GET", "/logs/", needs(Permission.READ_LOGS)),
 
-    route("GET", "/packs/:project/development", needs(Permission.READ_PROJECTS)),
-    route("GET", "/packs/:project/release/:code", needs(Permission.READ_PROJECTS)),
+    route("GET", "/packs/:project/development", needs(Permission.READ_PROJECTS, Permission.READ_CARDS), seeded),
+    route("GET", "/packs/:project/release/:code", needs(Permission.READ_PROJECTS, Permission.READ_CARDS), seeded),
 
     route("GET", "/playtesting-updates/", needs(Permission.READ_PLAYTESTING_UPDATES)),
     route("GET", "/playtesting-updates/:project/:version", needs(Permission.READ_PLAYTESTING_UPDATES), {

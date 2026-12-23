@@ -573,7 +573,7 @@ router.patch(
     validateRequest(Permission.EDIT_ARTWORKS),
     celebrate({
         [Segments.PARAMS]: SlotParams,
-        [Segments.BODY]: Schemas.Slot.ArtworkProgress
+        [Segments.BODY]: Schemas.Slot.ArtworkUpdate
     }),
     loadProject,
     asyncHandler<{ project: number; slot: number }, unknown, Partial<IArtworkProgress>, unknown>(async (req, res) => {
