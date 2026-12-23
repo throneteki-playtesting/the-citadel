@@ -1,5 +1,6 @@
 import { Faction, Type } from "./cards";
 import { SemanticVersion } from "../utils";
+import { ISODate } from "common/models/isoDate";
 
 export enum LogCategory {
     AUTH = "auth",
@@ -68,7 +69,7 @@ export interface ILogEntry {
     context: Record<string, unknown>;
     details?: Record<string, unknown>;
     severity: LogSeverity;
-    created: Date;
+    created: ISODate;
 }
 
 // Matches <type:{{key}}> placeholders in a log message; key looks up the entity in `context`.

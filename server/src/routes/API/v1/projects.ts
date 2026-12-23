@@ -201,7 +201,7 @@ router.post(
             context: { project: projectSnapshot(project) }
         });
 
-        res.status(StatusCodes.OK).json(project);
+        res.status(StatusCodes.CREATED).json(project);
     })
 );
 
@@ -215,7 +215,7 @@ router.post(
         const project = res.locals.project as IProject;
         if (!project.draft) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Project",
                 "Only draft projects can be initialised"
             );
@@ -227,7 +227,7 @@ router.post(
         const unmet = unmetRequirement(initialisationRequirements(project, slots, cards));
         if (unmet) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Not Ready to Initialise",
                 unmet.detail ? `${unmet.label} - ${unmet.detail}` : unmet.label
             );
@@ -339,11 +339,7 @@ router.put(
             throw new ApiErrorResponse(StatusCodes.NOT_FOUND, "Invalid Data", `Project #${number} does not exist`);
         }
         if (!previous.draft && !previous.active) {
-            throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
-                "Invalid Project",
-                "Archived projects cannot be edited"
-            );
+            throw new ApiErrorResponse(StatusCodes.CONFLICT, "Invalid Project", "Archived projects cannot be edited");
         }
         if (xor(previous.owners ?? [], project.owners ?? []).length > 0 && !canChangeProjectOwners(res)) {
             throw new PermissionErrorResponse();
@@ -357,7 +353,7 @@ router.put(
 
         if (slotCounts && !previous.draft) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Project",
                 "Slots can only be added or removed while a project is in draft"
             );
@@ -395,7 +391,7 @@ router.delete(
         const project = res.locals.project as IProject;
         if (!project.draft) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Project",
                 "Active projects cannot be deleted, only archived"
             );
@@ -432,7 +428,7 @@ router.delete(
             severity: "warn"
         });
 
-        res.status(StatusCodes.OK).json(deleted);
+        res.sendStatus(StatusCodes.NO_CONTENT);
     })
 );
 
@@ -446,13 +442,13 @@ router.post(
         const project = res.locals.project as IProject;
         if (project.draft) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Project",
                 "Draft projects cannot be archived, only deleted"
             );
         }
         if (!project.active) {
-            throw new ApiErrorResponse(StatusCodes.NOT_ACCEPTABLE, "Invalid Project", "Project is already archived");
+            throw new ApiErrorResponse(StatusCodes.CONFLICT, "Invalid Project", "Project is already archived");
         }
         next();
     }),

@@ -44,7 +44,7 @@ describe("creating a project", () => {
     it("starts its card counts at zero and its releases empty, whatever the body says", async () => {
         const response = await createProject(10, { cardCount: { stark: 40 }, releases: [{ code: "X" }] });
 
-        expect(response.status).toBe(StatusCodes.OK);
+        expect(response.status).toBe(StatusCodes.CREATED);
         expect(response.body.cardCount.stark).toBe(0);
         expect(response.body.releases).toEqual([]);
     });
@@ -61,7 +61,7 @@ describe("creating a project", () => {
 
     it("opens the slots a draft asks for", async () => {
         const created = await createProject(13, { draft: true, active: false, slotCounts: { stark: 2, tyrell: 1 } });
-        expect(created.status).toBe(StatusCodes.OK);
+        expect(created.status).toBe(StatusCodes.CREATED);
 
         const slots = await request(app).get("/api/v1/projects/13/slots").set("Cookie", manager.cookie);
 
@@ -104,7 +104,7 @@ describe("editing a project", () => {
             .set("Cookie", manager.cookie)
             .send(projectBody(21, { slotCounts: { stark: 1 } }));
 
-        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(response.status).toBe(StatusCodes.CONFLICT);
     });
 
     it("refuses to edit an archived project", async () => {
@@ -116,7 +116,7 @@ describe("editing a project", () => {
             .set("Cookie", manager.cookie)
             .send(projectBody(22, { name: "Too late" }));
 
-        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(response.status).toBe(StatusCodes.CONFLICT);
     });
 
     it("answers 404 for a project which does not exist", async () => {
@@ -138,7 +138,7 @@ describe("archiving and deleting", () => {
 
         expect(archived.status).toBe(StatusCodes.OK);
         expect(archived.body.active).toBe(false);
-        expect(again.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(again.status).toBe(StatusCodes.CONFLICT);
     });
 
     it("refuses to archive a draft, which is deleted instead", async () => {
@@ -146,7 +146,7 @@ describe("archiving and deleting", () => {
 
         const response = await request(app).post("/api/v1/projects/31/archive").set("Cookie", manager.cookie);
 
-        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(response.status).toBe(StatusCodes.CONFLICT);
     });
 
     it("refuses to delete an active project, which is archived instead", async () => {
@@ -154,7 +154,7 @@ describe("archiving and deleting", () => {
 
         const response = await request(app).delete("/api/v1/projects/32").set("Cookie", manager.cookie);
 
-        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(response.status).toBe(StatusCodes.CONFLICT);
     });
 
     it("deletes a draft along with its slots", async () => {
@@ -164,7 +164,7 @@ describe("archiving and deleting", () => {
         const read = await request(app).get("/api/v1/projects/33").set("Cookie", manager.cookie);
         const slots = await request(app).get("/api/v1/projects/33/slots").set("Cookie", manager.cookie);
 
-        expect(deleted.status).toBe(StatusCodes.OK);
+        expect(deleted.status).toBe(StatusCodes.NO_CONTENT);
         expect(read.status).toBe(StatusCodes.NOT_FOUND);
         expect(slots.status).toBe(StatusCodes.NOT_FOUND);
     });

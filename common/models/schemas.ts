@@ -1231,19 +1231,19 @@ export const PlaytestingReview = {
                 otherwise: Joi.array().optional()
             }),
         statements: Joi.object({
-            boring: Joi.string()
+            boring: Joi.number()
                 .required()
                 .valid(...statementAnswers),
-            competitive: Joi.string()
+            competitive: Joi.number()
                 .required()
                 .valid(...statementAnswers),
-            creative: Joi.string()
+            creative: Joi.number()
                 .required()
                 .valid(...statementAnswers),
-            balanced: Joi.string()
+            balanced: Joi.number()
                 .required()
                 .valid(...statementAnswers),
-            releasable: Joi.string()
+            releasable: Joi.number()
                 .required()
                 .valid(...statementAnswers)
         }).required(),
@@ -1264,11 +1264,11 @@ export const PlaytestingReview = {
         decks: Joi.array().items(ReviewDeckSchema).min(1),
         played: Joi.number(),
         statements: Joi.object({
-            boring: Joi.string().valid(...statementAnswers),
-            competitive: Joi.string().valid(...statementAnswers),
-            creative: Joi.string().valid(...statementAnswers),
-            balanced: Joi.string().valid(...statementAnswers),
-            releasable: Joi.string().valid(...statementAnswers)
+            boring: Joi.number().valid(...statementAnswers),
+            competitive: Joi.number().valid(...statementAnswers),
+            creative: Joi.number().valid(...statementAnswers),
+            balanced: Joi.number().valid(...statementAnswers),
+            releasable: Joi.number().valid(...statementAnswers)
         }),
         additional: RichText,
         _metadata: Joi.object({
@@ -1293,19 +1293,19 @@ export const PlaytestingReview = {
                 otherwise: Joi.array().optional()
             }),
         statements: Joi.object({
-            boring: Joi.string()
+            boring: Joi.number()
                 .required()
                 .valid(...statementAnswers),
-            competitive: Joi.string()
+            competitive: Joi.number()
                 .required()
                 .valid(...statementAnswers),
-            creative: Joi.string()
+            creative: Joi.number()
                 .required()
                 .valid(...statementAnswers),
-            balanced: Joi.string()
+            balanced: Joi.number()
                 .required()
                 .valid(...statementAnswers),
-            releasable: Joi.string()
+            releasable: Joi.number()
                 .required()
                 .valid(...statementAnswers)
         }).required(),

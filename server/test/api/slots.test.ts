@@ -21,7 +21,7 @@ function inquiriesOf(slot: number) {
 
 async function raise(as: TestUser, slot: number) {
     const response = await request(app).post(inquiriesOf(slot)).set("Cookie", as.cookie).send(inquiry);
-    expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.OK);
+    expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.CREATED);
     return response.body;
 }
 
@@ -109,7 +109,7 @@ describe("editing an inquiry", () => {
             .set("Cookie", raiser.cookie)
             .send(inquiry);
 
-        expect(edited.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(edited.status).toBe(StatusCodes.CONFLICT);
         expect(reopened.status, JSON.stringify(reopened.body)).toBe(StatusCodes.OK);
     });
 });
@@ -155,7 +155,7 @@ describe("artwork status", () => {
             .send({ type: "ai", status: "confirming" });
 
         expect(acquiring.status, JSON.stringify(acquiring.body)).toBe(StatusCodes.OK);
-        expect(confirming.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(confirming.status).toBe(StatusCodes.CONFLICT);
     });
 
     it("refuses acquiring before a type is chosen", async () => {
@@ -164,7 +164,7 @@ describe("artwork status", () => {
             .set("Cookie", artworker.cookie)
             .send({ status: "acquiring" });
 
-        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(response.status).toBe(StatusCodes.CONFLICT);
     });
 
     it("reaches confirming for AI artwork once it has a link", async () => {

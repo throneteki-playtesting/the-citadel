@@ -117,7 +117,11 @@ export default function LegacyThreadChoice({
                                             <span className="font-semibold truncate">{thread.name}</span>
                                             <span className="text-xs text-foreground/60">
                                                 Started{" "}
-                                                <Timestamp date={new Date(thread.createdAt)} variant="long" inline />
+                                                <Timestamp
+                                                    date={new Date(thread.createdAt).toISOString()}
+                                                    variant="long"
+                                                    inline
+                                                />
                                             </span>
                                         </div>
                                     </Radio>

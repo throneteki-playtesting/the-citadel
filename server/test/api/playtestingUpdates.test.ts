@@ -45,7 +45,7 @@ describe("creating a playtesting update", () => {
             .set("Cookie", updater.cookie)
             .send({ project: PROJECT, cardChanges: { 2: "1.0.1" } });
 
-        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(response.status).toBe(StatusCodes.CONFLICT);
         expect(response.body.message).toContain("2 (v1.0.1)");
     });
 
@@ -57,7 +57,7 @@ describe("creating a playtesting update", () => {
             .set("Cookie", updater.cookie)
             .send({ project: PROJECT, description: "<p>First round of changes</p>", cardChanges: { 1: "1.0.1" } });
 
-        expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.OK);
+        expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.CREATED);
         expect(response.body.playtestingUpdate).toMatchObject({ project: PROJECT, version: 2 });
         expect(response.body.project.version).toBe(2);
 
@@ -92,6 +92,6 @@ describe("creating a playtesting update", () => {
             .set("Cookie", updater.cookie)
             .send({ project: inactive, cardChanges: {} });
 
-        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(response.status).toBe(StatusCodes.CONFLICT);
     });
 });

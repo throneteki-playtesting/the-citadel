@@ -1,3 +1,4 @@
+import { ISODate } from "common/models/isoDate";
 import RevealSections from "../../../components/revealSections";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card, Chip, DatePicker, Select, SelectItem, Skeleton, Spinner } from "@heroui/react";
@@ -25,7 +26,7 @@ function mergeItems(a: ILogEntry[], b: ILogEntry[]): ILogEntry[] {
     return [...byId.values()].sort((x, y) => new Date(y.created).getTime() - new Date(x.created).getTime());
 }
 
-function formatLogTimestamp(date: Date, timezone: string): string {
+function formatLogTimestamp(date: ISODate, timezone: string): string {
     return new Date(date).toLocaleString(navigator.language, {
         timeZone: timezone,
         year: "numeric",
@@ -443,7 +444,7 @@ function LogRow({
             >
                 <div className="flex items-center justify-between gap-3 sm:contents">
                     <span className="font-mono text-xs text-foreground/50 sm:order-1">
-                        {formatLogTimestamp(new Date(entry.created), timezone)}
+                        {formatLogTimestamp(entry.created, timezone)}
                     </span>
                     <Chip
                         size="sm"

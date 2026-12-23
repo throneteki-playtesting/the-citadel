@@ -115,7 +115,7 @@ router.post(
             context: { card: cardSnapshot(`${review.project}|${review.number}|${review.version}`, card) }
         });
 
-        res.status(StatusCodes.OK).json(review);
+        res.status(StatusCodes.CREATED).json(review);
     })
 );
 
@@ -260,7 +260,7 @@ router.delete(
         unknown
     >(async (req, res) => {
         const { project, number, version, reviewer } = req.params;
-        const [deleted] = await dataService.reviews.destroy({ project, number, version, reviewer });
+        await dataService.reviews.destroy({ project, number, version, reviewer });
 
         const [card] = await dataService.cards.read({ project, number, version });
 
@@ -283,7 +283,7 @@ router.delete(
             }
         );
 
-        res.status(StatusCodes.OK).json(deleted);
+        res.sendStatus(StatusCodes.NO_CONTENT);
     })
 );
 

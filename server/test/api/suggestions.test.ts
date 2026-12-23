@@ -20,7 +20,7 @@ async function createDraft(as: TestUser, body: Record<string, unknown> = {}) {
         .post("/api/v1/suggestions")
         .set("Cookie", as.cookie)
         .send({ card, ...body });
-    expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.OK);
+    expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.CREATED);
     return response.body;
 }
 
@@ -239,7 +239,7 @@ describe("deleting", () => {
         const read = await request(app).get(`/api/v1/suggestions/${suggestion.id}`).set("Cookie", designer.cookie);
 
         expect(asOther.status).toBe(StatusCodes.FORBIDDEN);
-        expect(asDesigner.status).toBe(StatusCodes.OK);
+        expect(asDesigner.status).toBe(StatusCodes.NO_CONTENT);
         expect(read.status).toBe(StatusCodes.NOT_FOUND);
     });
 });

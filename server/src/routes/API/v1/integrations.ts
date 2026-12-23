@@ -176,7 +176,7 @@ router.delete(
             { context: { integration: integrationSnapshot(destroyed) }, severity: "warn" }
         );
 
-        res.status(StatusCodes.OK).json(sanitize(destroyed));
+        res.sendStatus(StatusCodes.NO_CONTENT);
     })
 );
 

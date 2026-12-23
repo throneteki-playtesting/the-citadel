@@ -8,7 +8,7 @@ import {
     withNoChange
 } from "./refinement";
 
-const noChange = { by: "someone", at: new Date("2026-01-01"), note: "Plays fine as it is" };
+const noChange = { by: "someone", at: "2026-01-01T00:00:00.000Z", note: "Plays fine as it is" };
 
 function inquiry(changes: Partial<IRefinementInquiry> = {}): IRefinementInquiry {
     return {

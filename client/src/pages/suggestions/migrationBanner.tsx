@@ -30,7 +30,7 @@ export default function MigrationBanner({ thread, className }: { thread: LegacyT
                 <span className="font-semibold truncate text-sm sm:text-base">{thread.name}</span>
                 <span className="flex flex-wrap items-center gap-x-3 text-xs text-foreground/60">
                     <span className="hidden sm:inline">
-                        Started <Timestamp date={new Date(thread.createdAt)} variant="long" inline />
+                        Started <Timestamp date={new Date(thread.createdAt).toISOString()} variant="long" inline />
                     </span>
                     <span>
                         <FontAwesomeIcon icon={faThumbsUp} /> {thread.likes} carried over

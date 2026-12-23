@@ -1,3 +1,4 @@
+import { ISODate } from "common/models/isoDate";
 import { mergeWith, isPlainObject } from "lodash-es";
 import { ResourceDataMap, ResourceType, resourceIdFuncs } from "common/resources";
 import { DeepPartial } from "common/types";
@@ -31,10 +32,9 @@ export function mergeCachedEntity<T extends object>(entity: T, data: DeepPartial
     });
 }
 
-/** "Now" for an optimistic patch - an ISO string, the shape every date the server sends arrives in, since the
- *  cache must stay serializable. Typed as the models' `Date` so it can be written into their fields. */
-export function cacheNow(): Date {
-    return new Date().toISOString() as unknown as Date;
+/** "Now" for an optimistic patch - an ISO string, the shape every date the server sends arrives in */
+export function cacheNow(): ISODate {
+    return new Date().toISOString();
 }
 
 /** Patches every currently-cached query holding this entity, across every endpoint providing its

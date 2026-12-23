@@ -337,7 +337,7 @@ async function assertSuggestionsUnused(project: number, cards: Pick<IPlaytestCar
     const [taken] = await dataService.cards.read({ project, suggestionId: { $in: ids } });
     if (taken || new Set(ids).size < ids.length) {
         throw new ApiErrorResponse(
-            StatusCodes.NOT_ACCEPTABLE,
+            StatusCodes.CONFLICT,
             "Invalid Data",
             taken
                 ? `"${taken.name}" is already an option in slot #${taken.number} from the same suggestion`
@@ -390,7 +390,7 @@ router.put(
         }
         if (slot?.release?.released) {
             throw new ApiErrorResponse(
-                StatusCodes.NOT_ACCEPTABLE,
+                StatusCodes.CONFLICT,
                 "Invalid Data",
                 `Card #${number} has already been released and cannot start a new draft`
             );
@@ -511,7 +511,7 @@ router.post(
             const project = res.locals.project as IProject;
             if (!project.draft) {
                 throw new ApiErrorResponse(
-                    StatusCodes.NOT_ACCEPTABLE,
+                    StatusCodes.CONFLICT,
                     "Invalid Project",
                     "Options can only be added to a slot while its project is in draft"
                 );
@@ -535,7 +535,7 @@ router.post(
                 const version = nextAvailableOptionVersion(usedVersions);
                 if (!version) {
                     throw new ApiErrorResponse(
-                        StatusCodes.NOT_ACCEPTABLE,
+                        StatusCodes.CONFLICT,
                         "Invalid Slot",
                         `Slot #${number} cannot hold any more options`
                     );
@@ -599,7 +599,7 @@ router.delete(
                 severity: "warn"
             });
 
-            res.status(StatusCodes.OK).json(deleted);
+            res.sendStatus(StatusCodes.NO_CONTENT);
         }
     )
 );
@@ -690,7 +690,7 @@ router.post(
             }
             if (!project.draft) {
                 throw new ApiErrorResponse(
-                    StatusCodes.NOT_ACCEPTABLE,
+                    StatusCodes.CONFLICT,
                     "Invalid Project",
                     "Cards can only be moved between slots while a project is in draft"
                 );

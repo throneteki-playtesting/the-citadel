@@ -103,7 +103,9 @@ describe("suggestionBulkBlockReason", () => {
     it("refuses reacting to your own suggestion, twice the same way, or unreacting with no reaction", () => {
         const reacted = {
             ...suggestion,
-            _metadata: { engagement: { reactions: { approver: { type: "like", reactedAt: new Date() } } } }
+            _metadata: {
+                engagement: { reactions: { approver: { type: "like", reactedAt: new Date().toISOString() } } }
+            }
         } as ICardSuggestion;
 
         expect(suggestionBulkBlockReason(designer, suggestion, "react", "like")).toBe(

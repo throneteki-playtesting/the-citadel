@@ -1,9 +1,11 @@
 import { useMemo } from "react";
 
+import { ISODate } from "common/models/isoDate";
+
 export default function useTimezone() {
     const timezone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
 
-    const format = (date: Date, options?: Intl.DateTimeFormatOptions) => {
+    const format = (date: Date | ISODate, options?: Intl.DateTimeFormatOptions) => {
         return new Date(date).toLocaleString(navigator.language, {
             timeZone: timezone,
             month: "long",

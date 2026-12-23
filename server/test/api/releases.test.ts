@@ -22,7 +22,7 @@ async function createRelease(code: string, count = 2, project = PROJECT) {
         .post(releasesPath(project))
         .set("Cookie", manager.cookie)
         .send({ code, name: `Pack ${code}`, slots: [{ faction: "stark", count }] });
-    expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.OK);
+    expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.CREATED);
     return response.body.releases.find((release: IProjectRelease) => release.code === code) as IProjectRelease;
 }
 
@@ -174,7 +174,7 @@ describe("published releases", () => {
             .set("Cookie", manager.cookie)
             .send({ releasedDate: "2026-02-01" });
 
-        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(response.status).toBe(StatusCodes.CONFLICT);
         expect(response.body.message).toContain('"P1" must be published first');
     });
 
@@ -186,7 +186,7 @@ describe("published releases", () => {
             .set("Cookie", manager.cookie)
             .send({ releasedDate: "2026-02-01" });
 
-        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(response.status).toBe(StatusCodes.CONFLICT);
         expect(response.body.message).toContain("missing cards for position(s): 2");
     });
 
@@ -199,8 +199,8 @@ describe("published releases", () => {
             .delete(`${releasesPath(LOCKED_PROJECT)}/P1`)
             .set("Cookie", manager.cookie);
 
-        expect(edit.status).toBe(StatusCodes.NOT_ACCEPTABLE);
-        expect(remove.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(edit.status).toBe(StatusCodes.CONFLICT);
+        expect(remove.status).toBe(StatusCodes.CONFLICT);
     });
 
     it("refuses changing a release's capacity when a later release is already out", async () => {
@@ -220,7 +220,7 @@ describe("published releases", () => {
             .set("Cookie", manager.cookie)
             .send({ code: "P2", name: "Pack P2", slots: [{ faction: "stark", count: 3 }] });
 
-        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(response.status).toBe(StatusCodes.CONFLICT);
         expect(response.body.message).toContain('"P3" is already released');
     });
 });
@@ -253,7 +253,7 @@ describe("publishing a release", () => {
             .set("Cookie", manager.cookie)
             .send({ releasedDate: "2026-03-01" });
 
-        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(response.status).toBe(StatusCodes.CONFLICT);
         expect(response.body.message).toContain("Release image(s) could not be found");
     });
 
@@ -287,6 +287,6 @@ describe("publishing a release", () => {
             .set("Cookie", manager.cookie)
             .send({ releasedDate: "2026-03-02" });
 
-        expect(response.status).toBe(StatusCodes.NOT_ACCEPTABLE);
+        expect(response.status).toBe(StatusCodes.CONFLICT);
     });
 });

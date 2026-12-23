@@ -26,7 +26,7 @@ async function createDraftProject(number: number, slotCounts: Record<string, num
             version: 1,
             slotCounts
         });
-    expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.OK);
+    expect(response.status, JSON.stringify(response.body)).toBe(StatusCodes.CREATED);
 }
 
 function saveDraft(as: TestUser, project: number, number: number, version: string, name: string) {
@@ -93,7 +93,7 @@ describe("options in a draft project", () => {
         const deleted = await request(app).delete("/api/v1/cards/53/1/draft/0.0.1").set("Cookie", manager.cookie);
         const read = await request(app).get("/api/v1/cards/53/1/0.0.1").set("Cookie", manager.cookie);
 
-        expect(deleted.status, JSON.stringify(deleted.body)).toBe(StatusCodes.OK);
+        expect(deleted.status, JSON.stringify(deleted.body)).toBe(StatusCodes.NO_CONTENT);
         expect(read.body?.name).toBeUndefined();
     });
 });
