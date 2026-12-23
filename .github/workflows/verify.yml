@@ -1,4 +1,4 @@
-name: Checks
+name: Verify
 
 on:
     pull_request:
@@ -74,8 +74,8 @@ jobs:
             - run: npm test
 
     # The one check branch rules require, so a job added above is required by being listed here
-    ci:
-        name: CI
+    passed:
+        name: All passed
         if: always()
         needs: [format, lint, typecheck, build, test]
         runs-on: ubuntu-latest
